@@ -9,11 +9,10 @@ import re
 import subprocess
 import sys
 from tempfile import SpooledTemporaryFile
-from urllib.parse import urlencode, urlparse
+from urllib.parse import urlparse
 from zipfile import BadZipFile, ZipFile
 
-from core_matches import (CATALOG, PROJECT_URL, candidate_path, context_paths, counts as match_counts,
-                          format_task, read_matches)
+from core_matches import CATALOG, counts as match_counts, format_task, read_matches
 from tools.index_unwind import INDEX_DIR, MANIFEST_FILE, RANGES_FILE, TSV_HEADER
 
 ROOT = Path(__file__).resolve().parent
@@ -141,21 +140,6 @@ def publish_range_index(baseline, output):
 
 def dashboard(baseline):
     tasks = read_tasks((ROOT / 'tasks.json').read_bytes())
-    counts = Counter(task['state'] for task in tasks)
-    cards = ''.join(f'<div><strong>{counts[state]}</strong><span>{state.title()}</span></div>'
-                    for state in ('open', 'claimed', 'in review', 'verified'))
-    rows = []
-    for task in tasks:
-        evidence = '—'
-        if task['state'] == 'verified':
-            url = escape(task['evidence'], quote=True)
-            evidence = f'<a href="{url}">Review evidence</a> · {escape(task["reviewer"])}'
-        elif task.get('evidence'):
-            url = escape(task['evidence'], quote=True)
-            evidence = f'<a href="{url}">Run evidence</a>'
-        rows.append(f'<tr data-state="{escape(task["state"])}"><td><code>{task["id"]}</code></td>'
-                    f'<td><b>{escape(task["title"])}</b><small>{escape(task["acceptance"])}</small></td>'
-                    f'<td>{escape(task["area"])}</td><td>{escape(task["state"].title())}</td><td>{evidence}</td></tr>')
     page = (ROOT / 'dashboard.html').read_text(encoding='utf-8')
     output = ROOT / 'dist' / 'index.html'
     output.parent.mkdir(exist_ok=True)
@@ -163,7 +147,7 @@ def dashboard(baseline):
     packaged = json.loads(inventory)
     if (packaged['version'], packaged['archive_sha256']) != (baseline['version'], baseline['archive_sha256']):
         raise ValueError('Core library report does not match baseline.json')
-    report = render_core_library(baseline, packaged['libraries'])
+    validate_core_library(baseline, packaged['libraries'])
     (output.parent / INVENTORY).write_bytes(inventory)
     discovery = publish_range_index(baseline, output.parent)
     catalog = read_matches((ROOT / CATALOG).read_bytes(), baseline, ROOT)
@@ -172,12 +156,13 @@ def dashboard(baseline):
                                       covered_bytes=discovery['covered_bytes'])
     reference_rows = []
     for kind, stats in metrics['references'].items():
+        if not stats['enrolled_functions']:
+            continue
         verified_mb = stats['verified_bytes'] / 1_000_000
         enrolled_mb = stats['enrolled_bytes'] / 1_000_000
-        reference_rows.append(f'<tr><th scope="row">{kind.title()}</th>'
-                              f'<td>{stats["verified_functions"]:,} / {stats["enrolled_functions"]:,}</td>'
-                              f'<td>{stats["verified_bytes"]:,} / {stats["enrolled_bytes"]:,}'
-                              f'<small>{verified_mb:.6f} / {enrolled_mb:.6f} MB</small></td></tr>')
+        reference_rows.append(f'<li>{kind.title()} reference · {stats["verified_bytes"]:,} / '
+                              f'{stats["enrolled_bytes"]:,} bytes verified '
+                              f'({verified_mb:.6f} / {enrolled_mb:.6f} MB)</li>')
     (output.parent / 'progress.json').write_text(json.dumps(metrics, indent=2) + '\n', encoding='utf-8')
     (output.parent / CATALOG).write_text(json.dumps(catalog, indent=2) + '\n', encoding='utf-8')
     brief = (ROOT / 'AGENT_BRIEF.txt').read_text(encoding='utf-8')
@@ -187,60 +172,28 @@ def dashboard(baseline):
     entries = []
     for entry in catalog['functions']:
         identifier = entry['id']
-        kind = 'Analysis reference' if entry.get('reference_kind') == 'analysis' else 'Archive reference'
-        label = 'Open'
-        submission = (f'<a href="https://github.com/6Mouse/hcr2-research/pulls?q=is%3Apr+is%3Aopen+'
-                      f'{identifier}+in%3Atitle">Check open pull requests</a> · '
-                      f'<a href="https://github.com/6Mouse/hcr2-research/blob/main/MATCHING.md#contribute">'
-                      f'How to submit {identifier}</a>')
-        if entry.get('verified_on'):
-            label = f'Verified · {entry["verified_on"]}'
-            submission = f'<a href="{escape(entry["evidence"], quote=True)}">Review evidence</a>'
-        context_links = ''
-        if entry.get('context'):
-            header, context = context_paths(entry['context'])
-            context_links = (f' · <a href="{PROJECT_URL}/blob/main/{header.as_posix()}">Shared header</a>'
-                             f' · <a href="{PROJECT_URL}/blob/main/{context.as_posix()}">Source and symbols</a>')
-        offset = f'0x{entry["file_offset"]:x}'
-        claim_params = urlencode(dict(template='function-claim.yml', title=f'[Function claim] {offset}',
-                                      target=identifier, provenance=f'{identifier} · {kind} · {offset}'))
-        claim = f'<a href="{PROJECT_URL}/issues/new?{escape(claim_params, quote=True)}">Claim for research</a>'
+        state = 'Verified' if entry.get('verified_on') else 'Open'
         (packets / f'{identifier}.txt').write_text(format_task(entry), encoding='utf-8')
-        entries.append(f'<li id="{identifier}"><details><summary><strong>{identifier}</strong> · '
-                       f'<code>{entry["symbol"]}</code> · {entry["bytes"]:,} bytes · {kind} · {label}</summary>'
-                       f'<p>{escape(entry["note"])}</p><p>File offset <code>0x{entry["file_offset"]:x}</code> · '
-                       f'SHA-256 <code>{entry["sha256"]}</code></p>'
-                       f'<p>Candidate <code>{candidate_path(identifier).as_posix()}</code></p>'
-                       f'<p><a href="functions/{identifier}.txt">Task brief for {identifier}</a>{context_links} · '
-                       f'{claim} · {submission}</p></details></li>')
+        entries.append(f'<li id="{identifier}"><a href="functions/{identifier}.txt">{identifier} '
+                       f'<code>{entry["symbol"]}</code></a> · {entry["bytes"]:,} bytes · {state}</li>')
     for key, value in {'BASELINE': escape(f'{baseline["version"]} · {baseline["abi"]}'),
-                       'HASH': escape(baseline['engine_sha256']), 'CARDS': cards, 'ROWS': '\n'.join(rows),
-                       'CORE_LIBRARY': report, 'REFERENCE_ROWS': '\n'.join(reference_rows),
-                       'INDEX_COUNT': f'{discovery["unique_ranges"]:,}',
-                       'INDEX_BYTES': f'{discovery["covered_bytes"] / 1_000_000:.6f}',
-                       'INDEX_MANIFEST': MANIFEST_FILE, 'INDEX_RANGES': RANGES_FILE,
+                       'REFERENCE_ROWS': '\n'.join(reference_rows) or '<li>No enrolled reference bytes.</li>',
+                       'INDEX_RANGES': RANGES_FILE,
                        'VERIFIED_FUNCTIONS': str(metrics['verified_functions']),
                        'ENROLLED_FUNCTIONS': str(metrics['enrolled_functions']),
-                       'AGENT_BRIEF': escape(brief.strip()),
                        'MATCHES': ''.join(entries) or '<li>Waiting for the first verified reference.</li>'}.items():
         page = page.replace('%%' + key + '%%', value)
     output.write_text(page, encoding='utf-8')
     print(output)
 
 
-def render_core_library(baseline, libraries):
+def validate_core_library(baseline, libraries):
     if len(libraries) != 1:
         raise ValueError('The report must contain exactly the pinned core library.')
     engine, = libraries
     if (engine['abi'], engine['apk'], engine['entry'], engine['sha256']) != (
             baseline['abi'], baseline['arm64_entry'], baseline['engine_entry'], baseline['engine_sha256']):
         raise ValueError('The core library report does not match the pinned reference.')
-    frame_entries = engine['eh_frame_index_entries']
-    frames = f'{frame_entries:,}' if frame_entries is not None else 'unavailable'
-    size = engine['executable_load_file_bytes']
-    return (f'<p>The core library file is <strong>{engine["file_bytes"]:,} bytes</strong> and reports '
-            f'<strong>{frames}</strong> unwind index entries. Its file-backed executable segments total '
-            f'<strong>{size / 1_000_000:.6f} MB</strong> ({size:,} bytes).</p>')
 
 
 def main():

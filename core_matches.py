@@ -40,12 +40,7 @@ def format_task(entry):
         f'Function size: {entry["bytes"]} bytes', f'Function SHA-256: {entry["sha256"]}',
         '', f'Candidate: {candidate_path(identifier).as_posix()}',
         f'Pull request title: [{identifier}] Match {symbol}',
-        'Submit only the candidate C++ file. Read the Central submission check on GitHub.',
-        'The check compiles with Android NDK 27.3.13750724 (r27d) and verifies size and SHA-256.',
-        f'Optional local check: python -m tools.match_core check {identifier}',
-        '',
-        'Keep reference files and bytes local. Mark uncertain behavior with an Inferred comment.',
-        'See MATCHING.md for review requirements.',
+        'Workflow: https://6mouse.github.io/hcr2-research/agent.txt',
     ])
     if kind == 'analysis':
         lines.append('This task counts toward analysis-reference totals only.')

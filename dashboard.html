@@ -2,132 +2,41 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>HCR2 1.76.1 · ARM64 core research</title>
+<title>HCR2 ARM64 function matching</title>
 <style>
-:root{color-scheme:dark;--paper:#121a1c;--ink:#f2f5ee;--muted:#b3c0bb;--line:#354444;--accent:#c8ec7e}
-*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.55 system-ui,sans-serif}main{max-width:1100px;margin:auto;padding:3rem 1.25rem}header{border-top:4px solid var(--accent);padding-top:1rem}.eyebrow,code{font:0.85rem ui-monospace,monospace;color:var(--accent)}h1{font-size:clamp(2.75rem,8vw,5.5rem);letter-spacing:-.075em;line-height:1;margin:.5rem 0 1rem}h2{margin:0}p,small{color:var(--muted)}code{overflow-wrap:anywhere}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:.75rem;margin:2rem 0}.cards div{padding:.85rem 1rem;border:1px solid var(--line);background:#1a2627}.cards strong{display:block;font-size:1.9rem}.cards span{color:var(--muted)}.toolbar{display:flex;flex-wrap:wrap;gap:.75rem;justify-content:space-between;align-items:center;margin-bottom:.75rem}select{font:inherit;padding:.35rem;border:1px solid var(--line);background:#1a2627;color:inherit}.table{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:630px;text-align:left}td,th{padding:.75rem .6rem;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-weight:600}small{display:block;margin-top:.2rem}a{color:var(--accent)}footer{margin-top:2rem;color:var(--muted)}
-</style>
-<style>
-.scope{margin:2.5rem 0}.scope p,header p{max-width:70ch;margin:.5rem 0 1rem}.metric{border:1px solid var(--line);background:#1a2627;padding:1rem}.metric>strong{font-size:clamp(1.15rem,3vw,1.65rem);display:block;margin:.4rem 0 .6rem}.metric table{min-width:0;font-variant-numeric:tabular-nums}.actions{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1rem;margin:1.35rem 0}.primary{display:inline-block;background:var(--accent);border:1px solid var(--accent);color:var(--paper);font:inherit;font-weight:650;padding:.5rem .8rem;text-decoration:none;cursor:pointer}.primary:hover{background:#ddf5a5}.brief{white-space:pre-wrap;overflow-wrap:anywhere;background:#1a2627;border:1px solid var(--line);padding:1rem;font:inherit}.copy-status{min-height:1.5em;color:var(--muted)}
+  :root{color-scheme:dark;background:#121a1c;color:#f2f5ee;font:1rem/1.55 system-ui,sans-serif}
+  main{max-width:44rem;margin:3rem auto;padding:0 1.25rem}
+  h1,h2{line-height:1.15}
+  h1{font-size:clamp(2rem,6vw,3rem);margin:.3rem 0 1rem}
+  h2{font-size:1.3rem}
+  p,li{overflow-wrap:anywhere}
+  a{color:#c8ec7e}
+  nav{display:flex;flex-wrap:wrap;gap:.65rem 1.4rem;margin:1.5rem 0}
+  section{border-top:1px solid #354444;padding:.85rem 0}
+  .muted{color:#b3c0bb}
+  li{margin:.35rem 0}
 </style>
 <main>
-<header><div class="eyebrow">ANDROID · %%BASELINE%%</div><h1>HCR2 Core Research</h1><p>Match individual functions from <code>libcocos2dcpp.so</code>. Explore offline mechanics and publish reproducible results.</p><div class="actions"><a class="primary" href="#contribute">Start contributing</a><a href="https://github.com/6Mouse/hcr2-research">GitHub repository</a></div></header>
-<section class="scope" id="matching">
-  <h2>Function matching</h2>
-  <div class="metric">
-    <strong>%%VERIFIED_FUNCTIONS%% of %%ENROLLED_FUNCTIONS%% enrolled functions verified</strong>
-    <div class="table"><table aria-label="Verified and enrolled counts by reference">
-      <thead><tr><th scope="col">Reference</th><th scope="col">Functions</th><th scope="col">Machine-code bytes</th></tr></thead>
-      <tbody>%%REFERENCE_ROWS%%</tbody>
-    </table></div>
-    <p>Counts show verified / enrolled. A passing GitHub check is ready for maintainer review. Counts update after merge. The whole-core machine-code total is unmeasured.</p>
-    <a href="progress.json">Progress data</a> · <a href="core_matches.json">Function catalog</a> · <a href="https://github.com/6Mouse/hcr2-research/actions/workflows/arm64-fixture.yml">GitHub verification runs</a>
+  <header id="contribute">
+    <p class="muted">HCR2 %%BASELINE%%</p>
+    <h1>ARM64 function matching</h1>
+    <p>Match reviewed functions in <code>libcocos2dcpp.so</code> byte for byte.</p>
+    <nav aria-label="Contribute">
+      <a href="agent.txt">Agent brief</a>
+      <a href="https://github.com/6Mouse/hcr2-research/issues/new?template=function-claim.yml">Claim a function</a>
+    </nav>
+  </header>
+  <section id="matching">
+    <h2>Progress</h2>
+    <p><strong>%%VERIFIED_FUNCTIONS%% / %%ENROLLED_FUNCTIONS%%</strong> enrolled functions verified</p>
+    <ul>%%REFERENCE_ROWS%%</ul>
+    <p class="muted">GitHub checks each candidate and updates progress after accepted merges.</p>
+    <a href="progress.json">Progress JSON</a>
+  </section>
+  <section>
+    <h2>Functions</h2>
+    <p id="range-index"><a href="core_matches.json">Catalog JSON</a> · <a href="%%INDEX_RANGES%%">Stock offsets TSV</a></p>
     <ul>%%MATCHES%%</ul>
-  </div>
-</section>
-<section class="scope" id="contribute"><h2>Start contributing</h2><p>Pick an open function and submit its C++ candidate in a GitHub pull request. GitHub runs the byte-match check. You can also give the agent brief to your coding agent.</p><div class="actions"><button class="primary" type="button" id="copy-brief" hidden>Copy agent brief</button><a href="agent.txt">Open agent brief</a><a href="https://github.com/6Mouse/hcr2-research/blob/main/MATCHING.md#contribute">Contributor guide</a><a href="https://github.com/6Mouse/hcr2-research/issues/new?template=reference.yml">Propose a reference</a><a href="#tasks">Research tasks</a></div><p id="copy-status" class="copy-status" role="status" hidden></p><details id="brief-details"><summary>Read the agent brief</summary><pre class="brief" id="agent-brief">%%AGENT_BRIEF%%</pre></details></section>
-<section class="scope" id="shipped-libraries"><h2>ARM64 core reference</h2>%%CORE_LIBRARY%%<p><a href="release_inventory.json">Core ELF report</a> · <a href="https://github.com/6Mouse/hcr2-research/blob/main/FUNCTION_COUNTS.md">How to count recognized functions</a></p><details><summary>Core library SHA-256</summary><code>%%HASH%%</code></details></section>
-<section class="scope" id="range-index">
-  <h2>Stock ARM64 range index</h2>
-  <p><strong>%%INDEX_COUNT%% unwind ranges covering %%INDEX_BYTES%% MB.</strong> Use the ranges to locate code in the pinned stock file. Unwind entries can describe part of a function, and functions can exist without an entry.</p>
-  <p><a href="%%INDEX_RANGES%%" id="range-download" download>Download range table (TSV)</a> · <a href="%%INDEX_MANIFEST%%">Index manifest</a> · <a href="https://github.com/6Mouse/hcr2-research/issues/new?template=function-claim.yml" id="function-claim">Claim a function</a> · <a href="https://github.com/6Mouse/hcr2-research/issues?q=is%3Aissue+is%3Aopen+in%3Atitle+%22Function+claim%22" id="open-function-claims">Open claims</a></p>
-  <p>Claims are public and non-exclusive. You can claim an unenrolled routine and add your findings as you work.</p>
-  <form id="range-lookup" hidden>
-    <label for="range-offset">Hex file offset</label>
-    <input id="range-offset" type="text" placeholder="0x1cbc7c8" required>
-    <button type="submit">Find range</button>
-  </form>
-  <p id="range-result" role="status"></p>
-  <div id="range-claim-links"></div>
-</section>
-<section class="cards" aria-label="Task totals">%%CARDS%%</section>
-<section id="tasks"><div class="toolbar"><h2>Research tasks</h2><label>Status <select id="status"><option value="">All tasks</option><option>open</option><option>claimed</option><option>in review</option><option>verified</option></select></label></div>
-<div class="table"><table><thead><tr><th scope="col">ID</th><th scope="col">Task and acceptance criteria</th><th scope="col">Area</th><th scope="col">Status</th><th scope="col">Evidence</th></tr></thead><tbody>%%ROWS%%<tr id="empty" hidden><td colspan="5">No tasks in this status.</td></tr></tbody></table></div></section>
+  </section>
 </main>
-<script>
-const status = document.querySelector('#status');
-const rows = [...document.querySelectorAll('[data-state]')];
-status.addEventListener('change', () => {
-  for (const row of rows) row.hidden = Boolean(status.value && row.dataset.state !== status.value);
-  document.querySelector('#empty').hidden = rows.some(row => !row.hidden);
-});
-const copy = document.querySelector('#copy-brief');
-const result = document.querySelector('#copy-status');
-copy.hidden = false;
-copy.addEventListener('click', async () => {
-  result.hidden = false;
-  try {
-    await navigator.clipboard.writeText(document.querySelector('#agent-brief').textContent);
-    result.textContent = 'Copied to clipboard.';
-  } catch {
-    document.querySelector('#brief-details').open = true;
-    result.textContent = 'Select and copy the brief below.';
-  }
-});
-
-const lookup = document.querySelector('#range-lookup');
-const offsetInput = document.querySelector('#range-offset');
-const rangeResult = document.querySelector('#range-result');
-const rangeClaims = document.querySelector('#range-claim-links');
-const claimFormUrl = document.querySelector('#function-claim').href;
-const claimsSearchUrl = document.querySelector('#open-function-claims').href;
-const lookupButton = lookup.querySelector('button');
-let indexRows;
-lookup.hidden = false;
-
-function addRangeClaim(fileOffset, provenance) {
-  const claimUrl = new URL(claimFormUrl);
-  claimUrl.searchParams.set('title', `[Function claim] ${fileOffset}`);
-  claimUrl.searchParams.set('target', fileOffset);
-  claimUrl.searchParams.set('provenance', provenance);
-  const searchUrl = new URL(claimsSearchUrl);
-  searchUrl.searchParams.set('q', `is:issue is:open in:title "Function claim" "${fileOffset}"`);
-  const claim = document.createElement('a');
-  claim.href = claimUrl.href;
-  claim.textContent = `Claim ${fileOffset}`;
-  const search = document.createElement('a');
-  search.href = searchUrl.href;
-  search.textContent = 'Check existing claims';
-  const row = document.createElement('p');
-  row.append(claim, ' · ', search);
-  rangeClaims.append(row);
-}
-
-lookup.addEventListener('submit', async event => {
-  event.preventDefault();
-  rangeClaims.replaceChildren();
-  const input = offsetInput.value.trim();
-  const offset = Number.parseInt(input, 16);
-  if (!/^(0x)?[0-9a-f]+$/i.test(input) || !Number.isSafeInteger(offset)) {
-    rangeResult.textContent = 'Enter a hex file offset, such as 0x1cbc7c8.';
-    return;
-  }
-  lookupButton.disabled = true;
-  rangeResult.textContent = 'Looking up the offset…';
-  const enteredOffset = `0x${offset.toString(16)}`;
-  try {
-    if (!indexRows) {
-      const response = await fetch(document.querySelector('#range-download').href);
-      if (!response.ok) throw new Error('Range table unavailable');
-      indexRows = (await response.text()).trimEnd().split('\n').slice(1).map(line => {
-        const [address, fileOffset, bytes] = line.split('\t');
-        return {address, fileOffset, start: Number.parseInt(fileOffset, 16), size: Number(bytes)};
-      });
-    }
-    const matches = indexRows.filter(row => row.start <= offset && offset < row.start + row.size);
-    rangeResult.textContent = matches.length
-      ? matches.map(row => `${row.fileOffset} · virtual address ${row.address} · ${row.size} bytes`).join(' / ')
-      : 'No indexed range covers that file offset.';
-    for (const row of matches)
-      addRangeClaim(row.fileOffset, `Stock 1.76.1 ARM64 unwind range at ${row.fileOffset}, virtual address ${row.address}, ${row.size} bytes.`);
-    if (!matches.length)
-      addRangeClaim(enteredOffset, `Stock 1.76.1 ARM64 file offset ${enteredOffset}. The unwind index has no covering range.`);
-  } catch {
-    rangeResult.textContent = 'Could not load the range table. Try the download link.';
-    addRangeClaim(enteredOffset, `Stock 1.76.1 ARM64 file offset ${enteredOffset}. Unwind range not checked.`);
-  } finally {
-    lookupButton.disabled = false;
-  }
-});
-</script>
 </html>

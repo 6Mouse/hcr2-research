@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from core_matches import counts, format_task, read_matches
 from tools.automatic_matches import find_owner_merges, mark_verified
-from tools.check_core_submission import check_paths, submitted_candidate
+from tools.check_core_submission import submitted_candidate
 from tools.ida_function_stats import merge_ranges
 from tools.match_core import ByteMismatch, check, check_code
 from tools.notify_core import update_message
@@ -75,22 +75,23 @@ class CoreMatchingTests(unittest.TestCase):
 
     def test_public_candidate_pr_can_change_only_the_enrolled_source(self):
         path = 'matching/candidates/ARM64-001.cpp'
-        self.assertEqual(check_paths([path], set(), {'ARM64-001'}), path)
-        for paths, ids in (([path], set()), ([path, 'core_matches.json'], {'ARM64-001'})):
+        title = '[ARM64-001] Match example'
+        self.assertEqual(submitted_candidate([path], {'ARM64-001'}, title), path)
+        for paths, ids in (([path], set()), ([path, 'core_matches.json'], {'ARM64-001'}),
+                           (['notes/HCR2-001-check.md'], {'ARM64-001'})):
             with self.subTest(paths=paths, ids=ids), self.assertRaises(ValueError):
-                check_paths(paths, set(), ids)
+                submitted_candidate(paths, ids, title)
 
     def test_central_check_routes_only_enrolled_candidate_prs_to_the_compiler(self):
         candidate = 'matching/candidates/ARM64-001.cpp'
         ids = {'ARM64-001'}
         title = '[ARM64-001] Match example'
-        self.assertEqual(submitted_candidate([candidate], set(), ids, title), candidate)
-        self.assertIsNone(submitted_candidate(['notes/HCR2-001-check.md'], {'HCR2-001'}, ids, 'Observe'))
-        self.assertIsNone(submitted_candidate(['README.md'], set(), ids, 'Maintain', allow_maintenance=True))
+        self.assertEqual(submitted_candidate([candidate], ids, title), candidate)
+        self.assertIsNone(submitted_candidate(['README.md'], ids, 'Maintain', allow_maintenance=True))
         with self.assertRaisesRegex(ValueError, 'title'):
-            submitted_candidate([candidate], set(), ids, 'Maintain', allow_maintenance=True)
-        with self.assertRaisesRegex(ValueError, 'must contain'):
-            submitted_candidate([], set(), ids, title)
+            submitted_candidate([candidate], ids, 'Maintain', allow_maintenance=True)
+        with self.assertRaisesRegex(ValueError, 'exactly one'):
+            submitted_candidate([], ids, title)
 
     def test_central_summary_shows_both_digests_on_a_mismatch(self):
         actual = bytes(len(CODE))

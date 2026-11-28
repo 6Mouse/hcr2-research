@@ -1,7 +1,13 @@
-Work in https://github.com/6Mouse/hcr2-research. Read AGENTS.md and MATCHING.md.
+repository = https://github.com/6Mouse/hcr2-research
+target = HCR2 1.76.1 arm64-v8a lib/arm64-v8a/libcocos2dcpp.so
+scope = exact machine-code matches for selected isolated math and utility routines
+catalog = https://6mouse.github.io/hcr2-research/core_matches.json
+stock_offsets = https://6mouse.github.io/hcr2-research/arm64-unwind-ranges.tsv
+task_brief = https://6mouse.github.io/hcr2-research/functions/<ID>.txt
+claim = https://github.com/6Mouse/hcr2-research/issues/new?template=function-claim.yml
+progress = https://6mouse.github.io/hcr2-research/progress.json
 
-Pick any open ID at https://6mouse.github.io/hcr2-research/#matching. Read the task brief, shared header, and source and symbol evidence. Check its open PRs. The project matches selected, self-contained math and utility routines for HCR2 1.76.1 arm64-v8a. Include the listed hcr2 header, write readable C++ in the candidate path, and label inferred names or behavior. Open a PR titled [<ID>] Match <symbol> containing only that file. Read the Central submission check on GitHub, revise until it passes, and mark the PR ready for review. The owner accepts matches. Keep original game files and reference bytes local.
-
-Tasks marked analysis use the pinned analysis reference. Their results have a separate total from packaged archive matches. GitHub runs the check. Local compilation with the pinned Android NDK is optional.
-
-Use https://6mouse.github.io/hcr2-research/#range-index to locate and claim a function for research. Claims are public and non-exclusive. Enter a known offset or select one from the catalog, including routines still awaiting enrollment. Propose a reference with independent evidence of the function limits, symbol provenance, and role before opening a matching PR.
+1. Open a claim issue with the stock file offset or an ARM64 task ID. Claims are public and non-exclusive. If the routine has no ID, add the reference fingerprint, exact bounds, and naming or dependency evidence to that same issue and wait for enrollment.
+2. Read the task brief. Submit matching/candidates/<ID>.cpp in a PR titled [<ID>] Match <symbol>. Link your claim. Use the listed shared header and approved dependencies. Keep the C++ readable, mark inferred details, and keep binaries and raw reference bytes local.
+3. Read Central submission check on the PR. GitHub compares the compiled function to the pinned reference bytes and reruns the check after each push. Revise until it passes. GitHub may require approval for a first-time contributor's workflow.
+4. The maintainer reviews and squash-merges passing submissions. GitHub rechecks the merge and updates the progress totals automatically.

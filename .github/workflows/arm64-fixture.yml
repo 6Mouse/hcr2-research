@@ -66,7 +66,7 @@ jobs:
           python3 -m tools.match_core check "$MATCH_ID" \
             --candidate "$GITHUB_WORKSPACE/matching/candidates/$MATCH_ID.cpp" \
             --ndk "$RUNNER_TEMP/android-ndk-r27d" --summary "$GITHUB_STEP_SUMMARY"
-      - name: Record observation or maintenance check
+      - name: Record maintenance check
         if: steps.submission.outputs.id == ''
         run: echo 'Submission scope passed. No function candidate was submitted.' >> "$GITHUB_STEP_SUMMARY"
 
