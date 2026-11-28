@@ -36,6 +36,30 @@
       "note": "FreeType signed 16.16 rounding to nearest, with ties away from zero. The body adds 32,768 to the magnitude, clears the fractional bits and restores the sign. It has separate sign paths.",
       "signature": "extern \"C\" long FT_RoundFix(long value)",
       "examples": ["0x14000 -> 0x10000", "-0x14000 -> -0x10000", "0x18000 -> 0x20000", "-0x18000 -> -0x20000"]
+    },
+    {
+      "id": "ARM64-004",
+      "symbol": "getRampedWeight",
+      "reference_kind": "analysis",
+      "file_offset": 30132168,
+      "bytes": 220,
+      "sha256": "978c94c1be977cf595622ceca4eeab34cad05a0f28d66957f281e01db403fcac",
+      "note": "Inferred match to HCR2 1.7.0's Utils::getRampedWeight. The ARM64 routine takes a pointer to four floats ordered as lower plateau bound, upper plateau bound, ramp-up start, and ramp-down end. The weight ramps linearly up to the plateau and down after it. A negative ramp endpoint disables that ramp. If the corresponding plateau bound is also negative, that side has no hard bound. The ARM64 unwind entry confirms the function range.",
+      "signature": "extern \"C\" float getRampedWeight(float weight, float position, const RampedRange* range)",
+      "examples": ["Use weight 0.8 and bounds {2, 6, 0, 8}.", "Positions -1, 0, 1, 2, 6, 7, 8, 9 return 0, 0, 0.4, 0.8, 0.8, 0.4, 0, 0 respectively."],
+      "retain_leaf_frame_pointer": true
+    },
+    {
+      "id": "ARM64-005",
+      "symbol": "DepthParticleSystemSetByte",
+      "reference_kind": "analysis",
+      "file_offset": 16258720,
+      "bytes": 20,
+      "sha256": "482cae4af672911abfd8ac243667fbb12b82276e361df5fda0a0d5b3bd3be899",
+      "note": "Inferred name for slot 151 of the primary DepthParticleSystem virtual table. It stores one byte at offset 0x708 of the object. The next virtual slot reads the same byte. ARM64 and x86-64 metadata establish the owning class and agree on the field offset. The meaning of the byte is unknown. The ARM64 unwind entry confirms the function range.",
+      "signature": "extern \"C\" void DepthParticleSystemSetByte(unsigned char* state, unsigned char value)",
+      "examples": ["In a buffer of at least 0x709 bytes, setting value 0xA5 writes 0xA5 to byte 0x708. All other bytes stay unchanged."],
+      "retain_leaf_frame_pointer": true
     }
   ]
 }

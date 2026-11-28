@@ -3,7 +3,7 @@ import json
 import unittest
 from unittest.mock import patch
 
-from core_matches import counts, read_matches
+from core_matches import counts, format_task, read_matches
 from tools.automatic_matches import find_owner_merges, mark_verified
 from tools.check_core_submission import check_paths
 from tools.ida_function_stats import merge_ranges
@@ -50,6 +50,13 @@ class CoreMatchingTests(unittest.TestCase):
             check_code(bytes(4), ENTRY)
         with self.assertRaisesRegex(ValueError, 'local reference bytes'):
             check_code(CODE, ENTRY, bytes(4))
+
+    def test_leaf_frame_pointer_setting_is_explicit_in_task_brief(self):
+        entries = read_matches(catalog({**ENTRY, 'retain_leaf_frame_pointer': True}), BASELINE)['functions']
+        self.assertIn('keeps frame pointers in leaf functions', format_task(entries[0]))
+        self.assertNotIn('keeps frame pointers in leaf functions', format_task(ENTRY))
+        with self.assertRaisesRegex(ValueError, 'boolean leaf frame pointer setting'):
+            read_matches(catalog({**ENTRY, 'retain_leaf_frame_pointer': 'true'}), BASELINE)
 
     def test_analysis_matches_cannot_increase_archive_progress(self):
         entry = {**ENTRY, 'reference_kind': 'analysis', 'verified_on': '2026-11-28',

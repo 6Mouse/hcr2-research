@@ -21,7 +21,7 @@ def format_task(entry):
     if entry.get('signature'):
         lines.extend(['', f'C++ signature: {entry["signature"]}'])
     if entry.get('examples'):
-        lines.extend(['', 'Examples (raw signed 16.16 values):', *entry['examples']])
+        lines.extend(['', 'Examples:', *entry['examples']])
     lines.extend([
         '', f'Reference: {kind}', f'Reference file offset: 0x{entry["file_offset"]:x}',
         f'Function size: {entry["bytes"]} bytes', f'Function SHA-256: {entry["sha256"]}',
@@ -35,6 +35,8 @@ def format_task(entry):
     ])
     if kind == 'analysis':
         lines.append('This task counts toward analysis-reference totals only.')
+    if entry.get('retain_leaf_frame_pointer'):
+        lines.append('The verifier keeps frame pointers in leaf functions for this task.')
     return '\n'.join(lines) + '\n'
 
 
@@ -69,6 +71,8 @@ def read_matches(data, baseline, root=None):
         if 'signature' in entry and (
                 not isinstance(entry['signature'], str) or not entry['signature'].strip()):
             raise ValueError(f'{identifier}: expected a C++ signature.')
+        if type(entry.get('retain_leaf_frame_pointer', False)) is not bool:
+            raise ValueError(f'{identifier}: expected a boolean leaf frame pointer setting.')
         examples = entry.get('examples', [])
         if not isinstance(examples, list) or any(
                 not isinstance(example, str) or not example.strip() for example in examples):

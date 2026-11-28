@@ -15,6 +15,8 @@ This track covers selected, self-contained math and utility routines from the pi
 
 The analysis image has a different SHA-256 than the packaged library, and these bytes differ from the archive's bytes. The dashboard and Discord track analysis-reference results separately. The [task catalog](core_matches.json) pins each digest, so contributors can check candidates without receiving the image.
 
+`ARM64-004` and `ARM64-005` are HCR2 routines in the same library. The first is a ramped-weight helper compared against the named `Utils::getRampedWeight` function in 1.7.0. The second writes a byte in the game's depth particle renderer and was identified through the `DepthParticleSystem` virtual table in both 1.76.1 binaries. Both names are inferred for the ARM64 candidates. The verifier uses the same pinned compiler and keeps leaf frame pointers for these tasks, as observed in both ARM64 reference bodies.
+
 ## Enroll and record
 
 The maintainer reviews the role and exact file boundaries for a selected routine. `--offset` is a **file offset in `libcocos2dcpp.so`**. For the example command, replace the offset, byte count, note, and archive path with verified information. Leave a candidate out of the catalog when its boundaries or provenance are uncertain.

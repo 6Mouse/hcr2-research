@@ -82,7 +82,10 @@ def check(entry, source, compiler, spec, reference=None):
     with TemporaryDirectory(prefix='hcr2-core-match-') as temp:
         out = Path(temp) / 'candidate'
         symbol = entry['symbol']
-        _, code = compile_fixture(source, out, *compiler, {**spec, 'symbol': symbol})
+        options = {**spec, 'symbol': symbol}
+        if entry.get('retain_leaf_frame_pointer'):
+            options['flags'] = [*spec['flags'], '-fno-omit-frame-pointer', '-mno-omit-leaf-frame-pointer']
+        _, code = compile_fixture(source, out, *compiler, options)
         dump = subprocess.check_output([compiler[2], '--wide', '--symbols', '--section-headers',
                                         out / 'fixture.o'], text=True, timeout=15)
         section = re.search(rf'^\s*\[\s*(\d+)\]\s+\.text\.{symbol}\s+PROGBITS\s', dump, re.MULTILINE)
