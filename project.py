@@ -12,7 +12,7 @@ from tempfile import SpooledTemporaryFile
 from urllib.parse import urlparse
 from zipfile import BadZipFile, ZipFile
 
-from core_matches import CATALOG, candidate_path, counts as match_counts, read_matches
+from core_matches import CATALOG, candidate_path, counts as match_counts, format_task, read_matches
 
 ROOT = Path(__file__).resolve().parent
 BLOCK = 1024 * 1024
@@ -141,6 +141,8 @@ def dashboard(baseline):
     (output.parent / CATALOG).write_text(json.dumps(catalog, indent=2) + '\n', encoding='utf-8')
     brief = (ROOT / 'AGENT_BRIEF.txt').read_text(encoding='utf-8')
     (output.parent / 'agent.txt').write_text(brief, encoding='utf-8')
+    packets = output.parent / 'functions'
+    packets.mkdir(exist_ok=True)
     entries = []
     for entry in catalog['functions']:
         label = 'Open'
@@ -148,17 +150,20 @@ def dashboard(baseline):
         if entry.get('verified_on'):
             label = f'<a href="{escape(entry["evidence"], quote=True)}">Verified · {entry["verified_on"]}</a>'
         identifier = entry['id']
+        (packets / f'{identifier}.txt').write_text(format_task(entry), encoding='utf-8')
         entries.append(f'<li id="{identifier}"><details><summary><strong>{identifier}</strong> · '
                        f'<code>{entry["symbol"]}</code> · {entry["bytes"]:,} bytes · {kind} · {label}</summary>'
                        f'<p>{escape(entry["note"])}</p><p>File offset <code>0x{entry["file_offset"]:x}</code> · '
                        f'SHA-256 <code>{entry["sha256"]}</code></p>'
                        f'<p>Candidate <code>{candidate_path(identifier).as_posix()}</code><br>'
-                       f'<code>python -m tools.match_core check {identifier}</code></p></details></li>')
+                       f'<code>python -m tools.match_core check {identifier}</code></p>'
+                       f'<p><a href="functions/{identifier}.txt">Task brief for {identifier}</a></p></details></li>')
     for key, value in {'BASELINE': escape(f'{baseline["version"]} · {baseline["abi"]}'),
                        'HASH': escape(baseline['engine_sha256']), 'CARDS': cards, 'ROWS': '\n'.join(rows),
                        'CORE_LIBRARY': report, 'VERIFIED_MB': f'{metrics["verified_machine_code_mb"]:.6f}',
                        'ENROLLED_MB': f'{metrics["enrolled_machine_code_mb"]:.6f}',
-                       'OPEN_MATCHES': str(metrics['enrolled_functions'] - metrics['verified_functions']),
+                       'VERIFIED_FUNCTIONS': str(metrics['verified_functions']),
+                       'ENROLLED_FUNCTIONS': str(metrics['enrolled_functions']),
                        'ANALYSIS_ENROLLED_BYTES': f'{metrics["enrolled_analysis_bytes"]:,}',
                        'ANALYSIS_VERIFIED_BYTES': f'{metrics["verified_analysis_bytes"]:,}',
                        'AGENT_BRIEF': escape(brief.strip()),

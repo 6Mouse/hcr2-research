@@ -12,6 +12,32 @@ def candidate_path(identifier):
     return Path('matching') / 'candidates' / f'{identifier}.cpp'
 
 
+def format_task(entry):
+    identifier, symbol = entry['id'], entry['symbol']
+    kind = entry.get('reference_kind', 'archive')
+    state = f'Verified on {entry["verified_on"]}' if entry.get('verified_on') else 'Open'
+    lines = [f'{identifier} {symbol}', f'Status: {state}',
+             'Project: https://github.com/6Mouse/hcr2-research', '', entry['note']]
+    if entry.get('signature'):
+        lines.extend(['', f'C++ signature: {entry["signature"]}'])
+    if entry.get('examples'):
+        lines.extend(['', 'Examples (raw signed 16.16 values):', *entry['examples']])
+    lines.extend([
+        '', f'Reference: {kind}', f'Reference file offset: 0x{entry["file_offset"]:x}',
+        f'Function size: {entry["bytes"]} bytes', f'Function SHA-256: {entry["sha256"]}',
+        '', f'Candidate: {candidate_path(identifier).as_posix()}',
+        f'Check: python -m tools.match_core check {identifier}',
+        f'Pull request title: [{identifier}] Match {symbol}',
+        'Submit only the candidate C++ file and include the check result in the PR description.',
+        '', 'Use Android NDK 27.3.13750724 (r27d). The check uses the pinned size and SHA-256.',
+        'Keep reference files and bytes local. Mark uncertain behavior with an Inferred comment.',
+        'See MATCHING.md for review requirements.',
+    ])
+    if kind == 'analysis':
+        lines.append('This task counts toward analysis-reference totals only.')
+    return '\n'.join(lines) + '\n'
+
+
 def read_matches(data, baseline, root=None):
     catalog = json.loads(data)
     if (catalog['version'], catalog['abi'], catalog['core_sha256']) != (
@@ -40,6 +66,13 @@ def read_matches(data, baseline, root=None):
         spans.append((offset, offset + size))
         if not re.fullmatch(r'[0-9a-f]{64}', entry['sha256']) or not entry['note'].strip():
             raise ValueError(f'{identifier}: missing digest or reference note.')
+        if 'signature' in entry and (
+                not isinstance(entry['signature'], str) or not entry['signature'].strip()):
+            raise ValueError(f'{identifier}: expected a C++ signature.')
+        examples = entry.get('examples', [])
+        if not isinstance(examples, list) or any(
+                not isinstance(example, str) or not example.strip() for example in examples):
+            raise ValueError(f'{identifier}: expected a list of examples.')
         if entry.get('verified_on'):
             stamp = entry['verified_on']
             evidence = urlparse(entry['evidence'])

@@ -11,7 +11,9 @@
       "file_offset": 33317832,
       "bytes": 28,
       "sha256": "d487885107fd573b0c3c2c04061038fccaaf82299922fe5e1a5410b16104880d",
-      "note": "FreeType signed 16.16 truncation toward zero. The body has separate returns for negative and nonnegative inputs. The negative path truncates the magnitude before restoring the sign."
+      "note": "FreeType signed 16.16 truncation toward zero. The body has separate returns for negative and nonnegative inputs. The negative path truncates the magnitude before restoring the sign.",
+      "signature": "extern \"C\" long FT_FloorFix(long value)",
+      "examples": ["0x18000 -> 0x10000", "-0x18000 -> -0x10000"]
     },
     {
       "id": "ARM64-002",
@@ -20,7 +22,9 @@
       "file_offset": 33317792,
       "bytes": 40,
       "sha256": "d2fbf7679d5c56594a9f706ebf3ff37dd391ee51f7fcb4d5a0977ff869e91cde",
-      "note": "FreeType signed 16.16 rounding away from zero in this build. The body adds 65,535 to the magnitude, clears the fractional bits and restores the sign. It has separate sign paths."
+      "note": "FreeType signed 16.16 rounding away from zero in this build. The body adds 65,535 to the magnitude, clears the fractional bits and restores the sign. It has separate sign paths.",
+      "signature": "extern \"C\" long FT_CeilFix(long value)",
+      "examples": ["0x14000 -> 0x20000", "-0x14000 -> -0x20000"]
     },
     {
       "id": "ARM64-003",
@@ -29,7 +33,9 @@
       "file_offset": 33317756,
       "bytes": 36,
       "sha256": "4baa7a6394184c9ea2061862407c6887110c2cd8d6ff636927114f1f67003427",
-      "note": "FreeType signed 16.16 rounding to nearest, with ties away from zero. The body adds 32,768 to the magnitude, clears the fractional bits and restores the sign. It has separate sign paths."
+      "note": "FreeType signed 16.16 rounding to nearest, with ties away from zero. The body adds 32,768 to the magnitude, clears the fractional bits and restores the sign. It has separate sign paths.",
+      "signature": "extern \"C\" long FT_RoundFix(long value)",
+      "examples": ["0x14000 -> 0x10000", "-0x14000 -> -0x10000", "0x18000 -> 0x20000", "-0x18000 -> -0x20000"]
     }
   ]
 }

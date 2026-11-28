@@ -12,7 +12,7 @@ import sys
 from tempfile import NamedTemporaryFile, TemporaryDirectory
 from zipfile import BadZipFile, ZipFile
 
-from core_matches import CATALOG, candidate_path, read_matches
+from core_matches import CATALOG, candidate_path, format_task, read_matches
 from project import digest, verify_release
 from tools.automatic_matches import find_owner_merges, mark_verified
 from tools.verify_fixture import ROOT, compile_fixture, default_ndk, sha, tools
@@ -114,6 +114,8 @@ def main():
     commands = parser.add_subparsers(dest='command', required=True)
     for name in ('list', 'candidate-count', 'discover-approvals', 'apply-approvals'):
         commands.add_parser(name)
+    task = commands.add_parser('task', help='Print instructions for one function')
+    task.add_argument('id')
     enroll = commands.add_parser('enroll', help='Pin a reviewed reference range from the local archive')
     enroll.add_argument('id')
     enroll.add_argument('symbol')
@@ -161,6 +163,9 @@ def main():
                       f'{candidate_path(entry["id"]).as_posix()}')
             if not entries:
                 print('No original 1.76.1 core functions enrolled yet.')
+        elif args.command == 'task':
+            entry = next(entry for entry in entries if entry['id'] == args.id)
+            print(format_task(entry), end='')
         elif args.command == 'enroll':
             entry = dict(id=args.id, symbol=args.symbol, file_offset=args.offset,
                          bytes=args.size, note=args.note, sha256='0' * 64)

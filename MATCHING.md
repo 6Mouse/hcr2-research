@@ -4,10 +4,10 @@ This track covers selected, self-contained math and utility routines from the pi
 
 ## Contribute
 
-1. Pick an open function from the [dashboard](https://6mouse.github.io/hcr2-research/#matching) or run `python -m tools.match_core list`. If the catalog is empty, [propose a reference](https://github.com/6Mouse/hcr2-research/issues/new?template=reference.yml) or choose an open research task.
-2. Install Android NDK **27.3.13750724 (r27d)**. Write the candidate at the path listed for the function. Use the catalog symbol with `extern "C"` so the checker finds it. Use readable C++ and explain uncertain names or behavior with an `Inferred` comment. Keep the routine self-contained. Inline assembly, embedded byte sequences, and compiler tricks used solely to force a match are outside the review standard.
+1. Pick any open function from the [dashboard](https://6mouse.github.io/hcr2-research/#matching) and open its task brief. In a local clone, run `python -m tools.match_core list` to see the catalog and `python -m tools.match_core task ARM64-001` to read a brief. If there are no open functions, [propose a reference](https://github.com/6Mouse/hcr2-research/issues/new?template=reference.yml) or choose an open research task.
+2. Install Android NDK **27.3.13750724 (r27d)**. Run `python -m tools.verify_fixture --function HCR2-005` for a compiler smoke test with a synthetic fixture. Write the candidate at the path in the brief and use its C-linkage signature when provided. Use readable C++ and explain uncertain names or behavior with an `Inferred` comment. Keep the routine self-contained. Inline assembly, embedded byte sequences, and compiler tricks used solely to force a match are outside the review standard.
 3. Run `python -m tools.match_core check ARM64-001` with your ID. The checker uses the catalog digest. For a direct comparison, use `--archive` for an archive task or `--analysis-image` for an analysis task. If the NDK is outside the default SDK location, add `--ndk` with its path.
-4. Submit just the candidate source in a PR named `[ARM64-001] Match <symbol>`. Paste the check result in the description. CI recompiles and checks the code section's length and SHA-256 against the reviewed catalog entry.
+4. Submit just the candidate source in a PR named `[ARM64-001] Match FT_FloorFix`, substituting your task ID and symbol. Paste the check command and result in the description. CI recompiles and checks the code section's length and SHA-256 against the reviewed catalog entry.
 
 ## First tasks
 

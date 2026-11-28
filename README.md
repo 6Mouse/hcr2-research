@@ -4,7 +4,11 @@ An unofficial project for isolated function matching, reproducible offline mecha
 
 [Project page](https://6mouse.github.io/hcr2-research/) · [Agent brief](AGENT_BRIEF.txt) · [Function matching](MATCHING.md) · [Open research tasks](tasks.json) · [Maintainer guide](LAUNCH.md)
 
-## Start here
+## Match a function
+
+Pick an open function on the [dashboard](https://6mouse.github.io/hcr2-research/#matching) and open its task brief. Follow the [matching guide](MATCHING.md) to submit a C++ candidate. Python and the pinned Android NDK are enough to run the matching checks against the published digests.
+
+## Run an offline research task
 
 1. Clone or download this repository. Open a terminal in the repository folder. Install Python 3.10 or newer if needed.
 2. Verify your local 1.76.1 APKS archive. Replace the example path with your file.
