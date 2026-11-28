@@ -14,6 +14,7 @@ from zipfile import BadZipFile, ZipFile
 
 from core_matches import CATALOG, candidate_path, format_task, read_matches
 from project import digest, verify_release
+from tools.aarch64_relocations import read_sites, resolve, validate_sites
 from tools.automatic_matches import find_owner_merges, mark_verified
 from tools.verify_fixture import FIXTURE, ROOT, compile_fixture, default_ndk, load_spec, sha, tools
 
@@ -94,7 +95,9 @@ def compile_candidate(entry, source, compiler, spec, *, include_dir):
         options = {**spec, 'symbol': symbol}
         if entry.get('retain_leaf_frame_pointer'):
             options['flags'] = [*spec['flags'], '-fno-omit-frame-pointer', '-mno-omit-leaf-frame-pointer']
-        _, code = compile_fixture(source, out, *compiler, options, include_dir=include_dir)
+        relocations = bool(entry.get('relocations'))
+        _, code = compile_fixture(source, out, *compiler, options, include_dir=include_dir,
+                                  allow_relocations=relocations)
         dump = subprocess.check_output([compiler[2], '--wide', '--symbols', '--section-headers',
                                         out / 'fixture.o'], text=True, timeout=15)
         section = re.search(rf'^\s*\[\s*(\d+)\]\s+\.text\.{symbol}\s+PROGBITS\s', dump, re.MULTILINE)
@@ -102,6 +105,8 @@ def compile_candidate(entry, source, compiler, spec, *, include_dir):
                        rf'{section[1] if section else "undefined"}\s+{symbol}\s*$')
         if not section or re.search(declaration, dump, re.MULTILINE) is None:
             raise ValueError(f'{entry["id"]}: expected one global function covering its code section.')
+        if relocations:
+            code = resolve(code, entry, read_sites(compiler[2], out / 'fixture.o', int(section[1])))
     return code
 
 
@@ -140,6 +145,17 @@ def smoke_test(ndk):
         print('PASS: the central compiler check rejected the synthetic mismatch.')
     else:
         raise ValueError('The synthetic mismatch unexpectedly passed.')
+    linked = json.loads((FIXTURE / 'relocation.json').read_bytes())
+    validate_sites(linked)
+    source = FIXTURE / 'relocation.cpp'
+    check(linked, source, compiler, spec)
+    linked['relocations'][0]['target_address'] += 4
+    try:
+        check(linked, source, compiler, spec)
+    except ByteMismatch:
+        print('PASS: the verifier rejected the synthetic branch with a changed destination.')
+    else:
+        raise ValueError('The altered branch unexpectedly matched.')
 
 
 def save_catalog(path, catalog, baseline, original):
@@ -254,7 +270,7 @@ def main():
     except StopIteration:
         print(f'Unknown function {args.id}. Use list to see enrolled functions.', file=sys.stderr)
         return 1
-    except (OSError, ValueError, KeyError, BadZipFile, subprocess.SubprocessError) as exc:
+    except (OSError, ValueError, KeyError, IndexError, BadZipFile, subprocess.SubprocessError) as exc:
         print(f'Core match check failed: {exc}', file=sys.stderr)
         return 1
 

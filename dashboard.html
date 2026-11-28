@@ -30,13 +30,15 @@
 <section class="scope" id="range-index">
   <h2>Stock ARM64 range index</h2>
   <p><strong>%%INDEX_COUNT%% unwind ranges covering %%INDEX_BYTES%% MB.</strong> Use the ranges to locate code in the pinned stock file. Unwind entries can describe part of a function, and functions can exist without an entry.</p>
-  <p><a href="%%INDEX_RANGES%%" id="range-download" download>Download range table (TSV)</a> · <a href="%%INDEX_MANIFEST%%">Index manifest</a></p>
+  <p><a href="%%INDEX_RANGES%%" id="range-download" download>Download range table (TSV)</a> · <a href="%%INDEX_MANIFEST%%">Index manifest</a> · <a href="https://github.com/6Mouse/hcr2-research/issues/new?template=function-claim.yml" id="function-claim">Claim a function</a> · <a href="https://github.com/6Mouse/hcr2-research/issues?q=is%3Aissue+is%3Aopen+in%3Atitle+%22Function+claim%22" id="open-function-claims">Open claims</a></p>
+  <p>Claims are public and non-exclusive. You can claim an unenrolled routine and add your findings as you work.</p>
   <form id="range-lookup" hidden>
     <label for="range-offset">Hex file offset</label>
     <input id="range-offset" type="text" placeholder="0x1cbc7c8" required>
     <button type="submit">Find range</button>
   </form>
   <p id="range-result" role="status"></p>
+  <div id="range-claim-links"></div>
 </section>
 <section class="cards" aria-label="Task totals">%%CARDS%%</section>
 <section id="tasks"><div class="toolbar"><h2>Research tasks</h2><label>Status <select id="status"><option value="">All tasks</option><option>open</option><option>claimed</option><option>in review</option><option>verified</option></select></label></div>
@@ -66,11 +68,34 @@ copy.addEventListener('click', async () => {
 const lookup = document.querySelector('#range-lookup');
 const offsetInput = document.querySelector('#range-offset');
 const rangeResult = document.querySelector('#range-result');
+const rangeClaims = document.querySelector('#range-claim-links');
+const claimFormUrl = document.querySelector('#function-claim').href;
+const claimsSearchUrl = document.querySelector('#open-function-claims').href;
 const lookupButton = lookup.querySelector('button');
 let indexRows;
 lookup.hidden = false;
+
+function addRangeClaim(fileOffset, provenance) {
+  const claimUrl = new URL(claimFormUrl);
+  claimUrl.searchParams.set('title', `[Function claim] ${fileOffset}`);
+  claimUrl.searchParams.set('target', fileOffset);
+  claimUrl.searchParams.set('provenance', provenance);
+  const searchUrl = new URL(claimsSearchUrl);
+  searchUrl.searchParams.set('q', `is:issue is:open in:title "Function claim" "${fileOffset}"`);
+  const claim = document.createElement('a');
+  claim.href = claimUrl.href;
+  claim.textContent = `Claim ${fileOffset}`;
+  const search = document.createElement('a');
+  search.href = searchUrl.href;
+  search.textContent = 'Check existing claims';
+  const row = document.createElement('p');
+  row.append(claim, ' · ', search);
+  rangeClaims.append(row);
+}
+
 lookup.addEventListener('submit', async event => {
   event.preventDefault();
+  rangeClaims.replaceChildren();
   const input = offsetInput.value.trim();
   const offset = Number.parseInt(input, 16);
   if (!/^(0x)?[0-9a-f]+$/i.test(input) || !Number.isSafeInteger(offset)) {
@@ -79,6 +104,7 @@ lookup.addEventListener('submit', async event => {
   }
   lookupButton.disabled = true;
   rangeResult.textContent = 'Looking up the offset…';
+  const enteredOffset = `0x${offset.toString(16)}`;
   try {
     if (!indexRows) {
       const response = await fetch(document.querySelector('#range-download').href);
@@ -92,8 +118,13 @@ lookup.addEventListener('submit', async event => {
     rangeResult.textContent = matches.length
       ? matches.map(row => `${row.fileOffset} · virtual address ${row.address} · ${row.size} bytes`).join(' / ')
       : 'No indexed range covers that file offset.';
+    for (const row of matches)
+      addRangeClaim(row.fileOffset, `Stock 1.76.1 ARM64 unwind range at ${row.fileOffset}, virtual address ${row.address}, ${row.size} bytes.`);
+    if (!matches.length)
+      addRangeClaim(enteredOffset, `Stock 1.76.1 ARM64 file offset ${enteredOffset}. The unwind index has no covering range.`);
   } catch {
     rangeResult.textContent = 'Could not load the range table. Try the download link.';
+    addRangeClaim(enteredOffset, `Stock 1.76.1 ARM64 file offset ${enteredOffset}. Unwind range not checked.`);
   } finally {
     lookupButton.disabled = false;
   }

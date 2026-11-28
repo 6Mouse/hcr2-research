@@ -1,0 +1,12 @@
+{
+  "id": "relocation-smoke",
+  "symbol": "hcr2_relocation_fixture",
+  "virtual_address": 4194304,
+  "bytes": 36,
+  "sha256": "8e15876f7ae688171a0aa5b325ca071993e2583d2adaea30dd7daeffa17507fc",
+  "relocations": [
+    {"offset": 8, "kind": "R_AARCH64_CALL26", "symbol": "fixture_transform", "target_address": 4194560, "addend": 0},
+    {"offset": 12, "kind": "R_AARCH64_ADR_GOT_PAGE", "symbol": "fixture_counter", "target_address": 4210808, "addend": 0},
+    {"offset": 16, "kind": "R_AARCH64_LD64_GOT_LO12_NC", "symbol": "fixture_counter", "target_address": 4210808, "addend": 0}
+  ]
+}

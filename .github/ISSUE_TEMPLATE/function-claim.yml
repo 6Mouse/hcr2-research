@@ -1,0 +1,28 @@
+name: Claim a function for research
+description: Record an open claim for a function in the HCR2 1.76.1 ARM64 core.
+title: "[Function claim] 0x"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Claims are public and non-exclusive. Use the stock 1.76.1 ARM64 file offset in the title when you know it. You can claim a routine outside the unwind index or matching catalog. A reviewed reference is required before GitHub can check a C++ submission.
+
+        Use this form for offline research observations. The byte-matching catalog currently covers isolated math and utility routines. Keep binaries, raw code bytes, and private inputs local.
+  - type: input
+    id: target
+    attributes:
+      label: Function or file offset
+      description: Enter the file offset in the pinned stock library or an enrolled ARM64 task ID.
+      placeholder: 0x1cbc7c8
+    validations:
+      required: true
+  - type: textarea
+    id: provenance
+    attributes:
+      label: Location and evidence
+      description: Include your reference build and how you found the routine when known. You can add evidence as you work.
+  - type: textarea
+    id: followup
+    attributes:
+      label: Research plan or related work
+      description: Share what you want to investigate or link a relevant issue or pull request.

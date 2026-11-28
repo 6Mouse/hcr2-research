@@ -62,17 +62,18 @@ def tools(ndk, spec):
     return clang, objcopy, readelf
 
 
-def compile_fixture(source, out, clang, objcopy, readelf, spec, *, include_dir=None):
+def compile_fixture(source, out, clang, objcopy, readelf, spec, *, include_dir=None, allow_relocations=False):
     out.mkdir()
     # Use the same relative source name so the ELF source symbol is reproducible.
     shutil.copyfile(source, out / 'fixture.cpp')
     include_flags = ['-I', str(include_dir.resolve())] if include_dir is not None else []
     subprocess.run([clang, *spec['flags'], *include_flags, '-c', 'fixture.cpp', '-o', 'fixture.o'],
                    cwd=out, check=True, timeout=30)
-    relocs = subprocess.check_output([readelf, '--relocs', 'fixture.o'], cwd=out,
-                                    text=True, timeout=15)
-    if relocs.strip() != 'There are no relocations in this file.':
-        raise ValueError(f'{source.name} must produce a relocation-free object for this pilot.')
+    if not allow_relocations:
+        relocs = subprocess.check_output([readelf, '--relocs', 'fixture.o'], cwd=out,
+                                        text=True, timeout=15)
+        if relocs.strip() != 'There are no relocations in this file.':
+            raise ValueError(f'{source.name} has relocations. A maintainer must review and pin them first.')
     subprocess.run([objcopy, f'--dump-section=.text.{spec["symbol"]}=fixture.text',
                     'fixture.o', 'discard.o'], cwd=out, check=True, timeout=15)
     return (out / 'fixture.o').read_bytes(), (out / 'fixture.text').read_bytes()

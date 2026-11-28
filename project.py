@@ -9,7 +9,7 @@ import re
 import subprocess
 import sys
 from tempfile import SpooledTemporaryFile
-from urllib.parse import urlparse
+from urllib.parse import urlencode, urlparse
 from zipfile import BadZipFile, ZipFile
 
 from core_matches import (CATALOG, PROJECT_URL, candidate_path, context_paths, counts as match_counts,
@@ -201,6 +201,10 @@ def dashboard(baseline):
             header, context = context_paths(entry['context'])
             context_links = (f' · <a href="{PROJECT_URL}/blob/main/{header.as_posix()}">Shared header</a>'
                              f' · <a href="{PROJECT_URL}/blob/main/{context.as_posix()}">Source and symbols</a>')
+        offset = f'0x{entry["file_offset"]:x}'
+        claim_params = urlencode(dict(template='function-claim.yml', title=f'[Function claim] {offset}',
+                                      target=identifier, provenance=f'{identifier} · {kind} · {offset}'))
+        claim = f'<a href="{PROJECT_URL}/issues/new?{escape(claim_params, quote=True)}">Claim for research</a>'
         (packets / f'{identifier}.txt').write_text(format_task(entry), encoding='utf-8')
         entries.append(f'<li id="{identifier}"><details><summary><strong>{identifier}</strong> · '
                        f'<code>{entry["symbol"]}</code> · {entry["bytes"]:,} bytes · {kind} · {label}</summary>'
@@ -208,7 +212,7 @@ def dashboard(baseline):
                        f'SHA-256 <code>{entry["sha256"]}</code></p>'
                        f'<p>Candidate <code>{candidate_path(identifier).as_posix()}</code></p>'
                        f'<p><a href="functions/{identifier}.txt">Task brief for {identifier}</a>{context_links} · '
-                       f'{submission}</p></details></li>')
+                       f'{claim} · {submission}</p></details></li>')
     for key, value in {'BASELINE': escape(f'{baseline["version"]} · {baseline["abi"]}'),
                        'HASH': escape(baseline['engine_sha256']), 'CARDS': cards, 'ROWS': '\n'.join(rows),
                        'CORE_LIBRARY': report, 'REFERENCE_ROWS': '\n'.join(reference_rows),

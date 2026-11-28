@@ -5,6 +5,8 @@ from pathlib import Path
 import re
 from urllib.parse import urlparse
 
+from tools.aarch64_relocations import validate_sites
+
 CATALOG = 'core_matches.json'
 PROJECT_URL = 'https://github.com/6Mouse/hcr2-research'
 
@@ -49,6 +51,10 @@ def format_task(entry):
         lines.append('This task counts toward analysis-reference totals only.')
     if entry.get('retain_leaf_frame_pointer'):
         lines.append('The verifier keeps frame pointers in leaf functions for this task.')
+    if entry.get('relocations'):
+        lines.append('The verifier resolves the approved ARM64 relocations before comparing the bytes.')
+        for site in entry['relocations']:
+            lines.append(f'  +0x{site["offset"]:x} {site["kind"]} {site["symbol"]}')
     return '\n'.join(lines) + '\n'
 
 
@@ -91,6 +97,7 @@ def read_matches(data, baseline, root=None):
                 raise ValueError(f'{identifier}: shared header or evidence page is missing.')
         if type(entry.get('retain_leaf_frame_pointer', False)) is not bool:
             raise ValueError(f'{identifier}: expected a boolean leaf frame pointer setting.')
+        validate_sites(entry)
         examples = entry.get('examples', [])
         if not isinstance(examples, list) or any(
                 not isinstance(example, str) or not example.strip() for example in examples):

@@ -4,4 +4,4 @@ Pick any open ID at https://6mouse.github.io/hcr2-research/#matching. Read the t
 
 Tasks marked analysis use the pinned analysis reference. Their results have a separate total from packaged archive matches. GitHub runs the check. Local compilation with the pinned Android NDK is optional.
 
-Use https://6mouse.github.io/hcr2-research/#range-index to locate stock code ranges for a reference proposal. The index describes unwind coverage. A proposed task still needs independent evidence of its function limits, symbol provenance, and role. If there are no open functions, propose an isolated reference using the GitHub issue form or choose an open research task in tasks.json.
+Use https://6mouse.github.io/hcr2-research/#range-index to locate and claim a function for research. Claims are public and non-exclusive. Enter a known offset or select one from the catalog, including routines still awaiting enrollment. Propose a reference with independent evidence of the function limits, symbol provenance, and role before opening a matching PR.

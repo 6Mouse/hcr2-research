@@ -151,6 +151,22 @@
       "signature": "extern \"C\" void DepthParticleSystemSetSecondaryByte(DepthParticleStatePrefix* state, unsigned char value)",
       "examples": ["Writing 0xA5 changes only byte 0x2F9."],
       "retain_leaf_frame_pointer": true
+    },
+    {
+      "id": "ARM64-013",
+      "symbol": "FT_Vector_From_Polar",
+      "reference_kind": "analysis",
+      "file_offset": 33364336,
+      "virtual_address": 33364336,
+      "bytes": 20,
+      "sha256": "e54db930785506949660f11b1c92555a835e8336c07dbfe9263cb35479af866d",
+      "note": "FreeType polar vector conversion. Return immediately for a null vector. Otherwise place the length on the X axis and call FT_Vector_Rotate with the supplied angle. The ARM64 dynamic symbol and Procedure Linkage Table entry identify both routines.",
+      "context": "freetype-angle",
+      "signature": "extern \"C\" void FT_Vector_From_Polar(FT_Vector* vector, long length, FT_Angle angle)",
+      "examples": ["A null vector returns immediately. Zero degrees leaves the vector at (length, 0)."],
+      "relocations": [
+        {"offset": 12, "kind": "R_AARCH64_JUMP26", "symbol": "FT_Vector_Rotate", "target_address": 36243984, "addend": 0}
+      ]
     }
   ]
 }
