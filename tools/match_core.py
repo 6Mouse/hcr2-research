@@ -15,7 +15,7 @@ from zipfile import BadZipFile, ZipFile
 from core_matches import CATALOG, candidate_path, format_task, read_matches
 from project import digest, verify_release
 from tools.automatic_matches import find_owner_merges, mark_verified
-from tools.verify_fixture import ROOT, compile_fixture, default_ndk, sha, tools
+from tools.verify_fixture import FIXTURE, ROOT, compile_fixture, default_ndk, load_spec, sha, tools
 
 
 def in_executable_segment(core, offset, size):
@@ -71,14 +71,18 @@ def analysis_bytes(image, catalog, entry):
     return code
 
 
+class ByteMismatch(ValueError):
+    pass
+
+
 def check_code(code, entry, reference=None):
     if len(code) != entry['bytes'] or sha(code) != entry['sha256']:
-        raise ValueError(f'{entry["id"]}: mismatch, got {len(code)} bytes · SHA-256 {sha(code)}.')
+        raise ByteMismatch(f'{entry["id"]}: mismatch, got {len(code)} bytes · SHA-256 {sha(code)}.')
     if reference is not None and code != reference:
         raise ValueError(f'{entry["id"]}: the candidate differs from the local reference bytes.')
 
 
-def check(entry, source, compiler, spec, reference=None):
+def compile_candidate(entry, source, compiler, spec):
     with TemporaryDirectory(prefix='hcr2-core-match-') as temp:
         out = Path(temp) / 'candidate'
         symbol = entry['symbol']
@@ -93,9 +97,43 @@ def check(entry, source, compiler, spec, reference=None):
                        rf'{section[1] if section else "undefined"}\s+{symbol}\s*$')
         if not section or re.search(declaration, dump, re.MULTILINE) is None:
             raise ValueError(f'{entry["id"]}: expected one global function covering its code section.')
+    return code
+
+
+def check(entry, source, compiler, spec, reference=None, *, summary=None):
+    code = None
+    passed = False
+    try:
+        code = compile_candidate(entry, source, compiler, spec)
         check_code(code, entry, reference)
+        passed = True
+    finally:
+        if summary is not None:
+            observed_size = str(len(code)) if code is not None else 'Unavailable'
+            observed_sha = sha(code) if code is not None else 'Unavailable'
+            verdict = 'Exact match' if passed else ('Byte mismatch' if code is not None else 'Build or ELF check failed')
+            with summary.open('a', encoding='utf-8') as output:
+                print(f'## {entry["id"]} · `{entry["symbol"]}`\n\n**{verdict}**\n\n'
+                      '| | Expected | Compiled |\n|---|---|---|\n'
+                      f'| Machine code bytes | {entry["bytes"]} | {observed_size} |\n'
+                      f'| SHA-256 | `{entry["sha256"]}` | `{observed_sha}` |\n\n'
+                      'Only matches merged by the maintainer count toward public progress. '
+                      'See the check log for diagnostics.', file=output)
     mode = 'exact local reference bytes' if reference is not None else 'pinned size and SHA-256'
-    print(f'PASS {entry["id"]} · {symbol} · {len(code)} bytes · {mode}')
+    print(f'PASS {entry["id"]} · {entry["symbol"]} · {len(code)} bytes · {mode}')
+
+
+def smoke_test(ndk):
+    spec = load_spec(FIXTURE)
+    compiler = tools(ndk or default_ndk(spec['ndk_package']), spec)
+    entry = dict(id=spec['id'], symbol=spec['symbol'], bytes=spec['function_bytes'], sha256=spec['function_sha256'])
+    check(entry, FIXTURE / 'candidate.cpp', compiler, spec)
+    try:
+        check(entry, FIXTURE / 'nonmatch.cpp', compiler, spec)
+    except ByteMismatch:
+        print('PASS: the central compiler check rejected the synthetic mismatch.')
+    else:
+        raise ValueError('The synthetic mismatch unexpectedly passed.')
 
 
 def save_catalog(path, catalog, baseline, original):
@@ -129,7 +167,9 @@ def main():
     check_one = commands.add_parser('check', help='Compile and verify one candidate')
     check_one.add_argument('id')
     check_one.add_argument('--candidate', type=Path)
+    check_one.add_argument('--summary', type=Path, help='Append a Markdown verification report')
     check_all = commands.add_parser('check-all', help='Check every candidate present in the working tree')
+    smoke = commands.add_parser('smoke-test', help='Test the candidate verifier with original synthetic fixtures')
     record = commands.add_parser('record', help='Record a reviewed exact match in the local catalog')
     record.add_argument('id')
     record.add_argument('--evidence', required=True, help='URL of the reviewed PR or evidence')
@@ -137,10 +177,13 @@ def main():
         reference = command.add_mutually_exclusive_group(required=command is record)
         reference.add_argument('--archive', type=Path, help='Directly compare against the original archive')
         reference.add_argument('--analysis-image', type=Path, help='Directly compare against the local analysis ELF')
-    for command in (check_one, check_all, record):
+    for command in (check_one, check_all, record, smoke):
         command.add_argument('--ndk', type=Path, help='Location of the pinned Android NDK')
     args = parser.parse_args()
     try:
+        if args.command == 'smoke-test':
+            smoke_test(args.ndk)
+            return 0
         baseline = json.loads((ROOT / 'baseline.json').read_bytes())
         path = ROOT / CATALOG
         original = path.read_bytes()
@@ -196,7 +239,7 @@ def main():
                     ref = reference_bytes(archive, baseline, entry)
                 elif image:
                     ref = analysis_bytes(image, catalog, entry)
-                check(entry, source, compiler, spec, ref)
+                check(entry, source, compiler, spec, ref, summary=getattr(args, 'summary', None))
             if args.command == 'record':
                 targets[0].update(verified_on=date.today().isoformat(), evidence=args.evidence)
                 save_catalog(path, catalog, baseline, original)

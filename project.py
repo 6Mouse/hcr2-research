@@ -100,9 +100,19 @@ def read_tasks(data):
 
 def core_progress(baseline, tasks, matches=()):
     counts = match_counts(matches)
+    enrolled = Counter(entry.get('reference_kind', 'archive') for entry in matches)
+    verified = Counter(entry.get('reference_kind', 'archive') for entry in matches
+                       if entry.get('verified_on'))
+    references = {
+        kind: dict(enrolled_functions=enrolled[kind], verified_functions=verified[kind],
+                   enrolled_bytes=counts[f'enrolled_{byte_key}'],
+                   verified_bytes=counts[f'verified_{byte_key}'])
+        for kind, byte_key in (('archive', 'machine_code_bytes'), ('analysis', 'analysis_bytes'))
+    }
     return dict(scope='hcr2-1.76.1-arm64-core', version=baseline['version'], abi=baseline['abi'],
                 library=baseline['engine_entry'], sha256=baseline['engine_sha256'],
-                **counts, verified_machine_code_mb=counts['verified_machine_code_bytes'] / 1_000_000,
+                **counts, references=references,
+                verified_machine_code_mb=counts['verified_machine_code_bytes'] / 1_000_000,
                 enrolled_machine_code_mb=counts['enrolled_machine_code_bytes'] / 1_000_000,
                 total_machine_code_bytes=None, total_machine_code_mb=None,
                 verified_observations=sum(task['state'] == 'verified' for task in tasks),
@@ -137,6 +147,14 @@ def dashboard(baseline):
     (output.parent / INVENTORY).write_bytes(inventory)
     catalog = read_matches((ROOT / CATALOG).read_bytes(), baseline, ROOT)
     metrics = core_progress(baseline, tasks, catalog['functions'])
+    reference_rows = []
+    for kind, stats in metrics['references'].items():
+        verified_mb = stats['verified_bytes'] / 1_000_000
+        enrolled_mb = stats['enrolled_bytes'] / 1_000_000
+        reference_rows.append(f'<tr><th scope="row">{kind.title()}</th>'
+                              f'<td>{stats["verified_functions"]:,} / {stats["enrolled_functions"]:,}</td>'
+                              f'<td>{stats["verified_bytes"]:,} / {stats["enrolled_bytes"]:,}'
+                              f'<small>{verified_mb:.6f} / {enrolled_mb:.6f} MB</small></td></tr>')
     (output.parent / 'progress.json').write_text(json.dumps(metrics, indent=2) + '\n', encoding='utf-8')
     (output.parent / CATALOG).write_text(json.dumps(catalog, indent=2) + '\n', encoding='utf-8')
     brief = (ROOT / 'AGENT_BRIEF.txt').read_text(encoding='utf-8')
@@ -145,27 +163,29 @@ def dashboard(baseline):
     packets.mkdir(exist_ok=True)
     entries = []
     for entry in catalog['functions']:
-        label = 'Open'
-        kind = 'Analysis reference' if entry.get('reference_kind') == 'analysis' else 'Archive reference'
-        if entry.get('verified_on'):
-            label = f'<a href="{escape(entry["evidence"], quote=True)}">Verified · {entry["verified_on"]}</a>'
         identifier = entry['id']
+        kind = 'Analysis reference' if entry.get('reference_kind') == 'analysis' else 'Archive reference'
+        label = 'Open'
+        submission = (f'<a href="https://github.com/6Mouse/hcr2-research/pulls?q=is%3Apr+is%3Aopen+'
+                      f'{identifier}+in%3Atitle">Check open pull requests</a> · '
+                      f'<a href="https://github.com/6Mouse/hcr2-research/blob/main/MATCHING.md#contribute">'
+                      f'How to submit {identifier}</a>')
+        if entry.get('verified_on'):
+            label = f'Verified · {entry["verified_on"]}'
+            submission = f'<a href="{escape(entry["evidence"], quote=True)}">Review evidence</a>'
         (packets / f'{identifier}.txt').write_text(format_task(entry), encoding='utf-8')
         entries.append(f'<li id="{identifier}"><details><summary><strong>{identifier}</strong> · '
                        f'<code>{entry["symbol"]}</code> · {entry["bytes"]:,} bytes · {kind} · {label}</summary>'
                        f'<p>{escape(entry["note"])}</p><p>File offset <code>0x{entry["file_offset"]:x}</code> · '
                        f'SHA-256 <code>{entry["sha256"]}</code></p>'
-                       f'<p>Candidate <code>{candidate_path(identifier).as_posix()}</code><br>'
-                       f'<code>python -m tools.match_core check {identifier}</code></p>'
-                       f'<p><a href="functions/{identifier}.txt">Task brief for {identifier}</a></p></details></li>')
+                       f'<p>Candidate <code>{candidate_path(identifier).as_posix()}</code></p>'
+                       f'<p><a href="functions/{identifier}.txt">Task brief for {identifier}</a> · '
+                       f'{submission}</p></details></li>')
     for key, value in {'BASELINE': escape(f'{baseline["version"]} · {baseline["abi"]}'),
                        'HASH': escape(baseline['engine_sha256']), 'CARDS': cards, 'ROWS': '\n'.join(rows),
-                       'CORE_LIBRARY': report, 'VERIFIED_MB': f'{metrics["verified_machine_code_mb"]:.6f}',
-                       'ENROLLED_MB': f'{metrics["enrolled_machine_code_mb"]:.6f}',
+                       'CORE_LIBRARY': report, 'REFERENCE_ROWS': '\n'.join(reference_rows),
                        'VERIFIED_FUNCTIONS': str(metrics['verified_functions']),
                        'ENROLLED_FUNCTIONS': str(metrics['enrolled_functions']),
-                       'ANALYSIS_ENROLLED_BYTES': f'{metrics["enrolled_analysis_bytes"]:,}',
-                       'ANALYSIS_VERIFIED_BYTES': f'{metrics["verified_analysis_bytes"]:,}',
                        'AGENT_BRIEF': escape(brief.strip()),
                        'MATCHES': ''.join(entries) or '<li>Waiting for the first verified reference.</li>'}.items():
         page = page.replace('%%' + key + '%%', value)

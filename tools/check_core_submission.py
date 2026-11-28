@@ -19,11 +19,29 @@ def check_paths(paths, task_ids, matching_ids=()):
             raise ValueError(f'Use notes/<task-id>-<short-name>.md for core observations: {path}')
 
 
+def submitted_candidate(paths, task_ids, matching_ids, title, allow_maintenance=False):
+    titled_match = title and title.startswith('[ARM64-')
+    if allow_maintenance and not titled_match and not any(
+            path.startswith('matching/candidates/') for path in paths):
+        return None
+    candidate = check_paths(paths, task_ids, matching_ids)
+    if candidate is None:
+        if titled_match:
+            raise ValueError('A match PR must contain its enrolled candidate source.')
+        return None
+    identifier = candidate.rsplit('/', 1)[-1][:-4]
+    if title is not None and not title.startswith(f'[{identifier}] '):
+        raise ValueError(f'Start the PR title with [{identifier}].')
+    return candidate
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('base')
     parser.add_argument('result')
     parser.add_argument('--title', help='PR title for a function submission')
+    parser.add_argument('--candidate-id', action='store_true', help='Print only the validated task ID')
+    parser.add_argument('--allow-maintenance', action='store_true', help='Allow maintainer-only changes')
     args = parser.parse_args()
     try:
         catalog = subprocess.check_output(['git', 'show', f'{args.base}:tasks.json'])
@@ -35,18 +53,19 @@ def main():
         output = subprocess.check_output(['git', 'diff', '--no-renames', '--name-only', '-z',
                                           args.base, args.result, '--'])
         paths = output.decode('utf-8').rstrip('\0').split('\0') if output else []
-        candidate = check_paths(paths, task_ids, matching_ids)
+        candidate = submitted_candidate(paths, task_ids, matching_ids, args.title, args.allow_maintenance)
         if candidate:
             tree = subprocess.check_output(['git', 'ls-tree', args.result, '--', candidate])
             if not tree.startswith(b'100644 blob '):
                 raise ValueError('The submitted candidate must be a regular C++ source file.')
-            identifier = candidate.rsplit('/', 1)[-1][:-4]
-            if args.title is not None and not args.title.startswith(f'[{identifier}] '):
-                raise ValueError(f'Start the PR title with [{identifier}].')
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
         print(f'Core submission check failed: {exc}', file=sys.stderr)
         return 1
-    print('Core contribution paths passed.')
+    if args.candidate_id:
+        if candidate:
+            print(candidate.rsplit('/', 1)[-1][:-4])
+    else:
+        print('Core contribution paths passed.')
     return 0
 
 

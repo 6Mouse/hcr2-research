@@ -1,7 +1,7 @@
 Work in https://github.com/6Mouse/hcr2-research. Read AGENTS.md and MATCHING.md.
 
-Pick any open ID at https://6mouse.github.io/hcr2-research/#matching and open its task brief. In a clone, use python -m tools.match_core task <ID> for the same instructions. The project matches selected, self-contained math and utility routines for HCR2 1.76.1 arm64-v8a. Put readable C++ in the listed candidate path and label inferred names or behavior. Run python -m tools.match_core check <ID> with the pinned Android NDK. Open a PR titled [<ID>] Match <symbol> with only that candidate and put the check result in the PR description. Keep original game files and reference bytes local.
+Pick any open ID at https://6mouse.github.io/hcr2-research/#matching. Read the task brief and check its open PRs. The project matches selected, self-contained math and utility routines for HCR2 1.76.1 arm64-v8a. Write readable C++ in the listed candidate path and label inferred names or behavior. Open a PR titled [<ID>] Match <symbol> containing only that file. Read the Central submission check on GitHub, revise until it passes, and mark the PR ready for review. The owner accepts matches. Keep original game files and reference bytes local.
 
-Tasks marked analysis use the pinned analysis reference. Their results have a separate total from packaged archive matches. The checker uses pinned digests, so you can test a candidate without a copy of the analysis image.
+Tasks marked analysis use the pinned analysis reference. Their results have a separate total from packaged archive matches. GitHub runs the check. Local compilation with the pinned Android NDK is optional.
 
 If there are no open functions, reproduce an open task in tasks.json or propose a reference with its provenance using the GitHub issue form. Keep uncertain function boundaries out of the catalog.

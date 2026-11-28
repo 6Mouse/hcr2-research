@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    types: [opened, synchronize, reopened, edited]
+    types: [opened, synchronize, reopened, edited, ready_for_review]
   workflow_dispatch:
     inputs:
       test_compiler:
@@ -24,7 +24,54 @@ concurrency:
   queue: max
 
 jobs:
+  verify-submission:
+    name: Central submission check
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Load verifier from base commit
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: git worktree add --detach "$RUNNER_TEMP/hcr2-verifier" "$BASE_SHA"
+      - name: Identify the submitted function
+        id: submission
+        working-directory: ${{ runner.temp }}/hcr2-verifier
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          OWNER_PR: ${{ github.event.pull_request.user.login == github.repository_owner }}
+        run: |
+          args=()
+          if [[ "$OWNER_PR" == 'true' ]]; then args+=(--allow-maintenance); fi
+          id=$(python3 -m tools.check_core_submission "$BASE_SHA" "$GITHUB_SHA" \
+            --title="$PR_TITLE" --candidate-id "${args[@]}")
+          printf 'id=%s\n' "$id" >> "$GITHUB_OUTPUT"
+      - name: Install pinned Android NDK
+        if: steps.submission.outputs.id != ''
+        working-directory: ${{ runner.temp }}/hcr2-verifier
+        run: bash .github/scripts/install-pinned-ndk.sh "$RUNNER_TEMP"
+      - name: Verify submitted function
+        if: steps.submission.outputs.id != ''
+        working-directory: ${{ runner.temp }}/hcr2-verifier
+        env:
+          MATCH_ID: ${{ steps.submission.outputs.id }}
+        run: |
+          python3 -m tools.match_core check "$MATCH_ID" \
+            --candidate "$GITHUB_WORKSPACE/matching/candidates/$MATCH_ID.cpp" \
+            --ndk "$RUNNER_TEMP/android-ndk-r27d" --summary "$GITHUB_STEP_SUMMARY"
+      - name: Record observation or maintenance check
+        if: steps.submission.outputs.id == ''
+        run: echo 'Submission scope passed. No function candidate was submitted.' >> "$GITHUB_STEP_SUMMARY"
+
   verify:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     permissions:
@@ -37,12 +84,6 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Check public contribution scope
-        if: github.event_name == 'pull_request' && github.event.pull_request.user.login != github.repository_owner
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          PR_TITLE: ${{ github.event.pull_request.title }}
-        run: python3 -m tools.check_core_submission "$BASE_SHA" "$GITHUB_SHA" --title="$PR_TITLE"
       - name: Validate the core report and build the dashboard
         run: python3 project.py check
       - name: Check whether candidates are enrolled
@@ -52,15 +93,10 @@ jobs:
           echo "count=$count" >> "$GITHUB_OUTPUT"
       - name: Install pinned Android NDK
         if: steps.matching.outputs.count != '0' || inputs.test_compiler
-        working-directory: ${{ runner.temp }}
-        run: |
-          curl --fail --location --retry 3 --silent --show-error \
-            --output ndk.zip https://dl.google.com/android/repository/android-ndk-r27d-linux.zip
-          printf '%s  %s\n' 22105e410cf29afcf163760cc95522b9fb981121 ndk.zip | sha1sum --check
-          unzip -q ndk.zip
+        run: bash .github/scripts/install-pinned-ndk.sh "$RUNNER_TEMP"
       - name: Check compiler with the synthetic ARM64 fixture
         if: inputs.test_compiler
-        run: python3 -m tools.verify_fixture --function HCR2-005 --ndk "$RUNNER_TEMP/android-ndk-r27d"
+        run: python3 -m tools.match_core smoke-test --ndk "$RUNNER_TEMP/android-ndk-r27d"
       - name: Verify enrolled candidates
         if: steps.matching.outputs.count != '0'
         run: python3 -m tools.match_core check-all --ndk "$RUNNER_TEMP/android-ndk-r27d"

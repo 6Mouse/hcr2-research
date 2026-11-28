@@ -1,13 +1,15 @@
 import hashlib
 import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
 from core_matches import counts, format_task, read_matches
 from tools.automatic_matches import find_owner_merges, mark_verified
-from tools.check_core_submission import check_paths
+from tools.check_core_submission import check_paths, submitted_candidate
 from tools.ida_function_stats import merge_ranges
-from tools.match_core import check_code
+from tools.match_core import ByteMismatch, check, check_code
 from tools.notify_core import update_message
 
 
@@ -77,6 +79,28 @@ class CoreMatchingTests(unittest.TestCase):
         for paths, ids in (([path], set()), ([path, 'core_matches.json'], {'ARM64-001'})):
             with self.subTest(paths=paths, ids=ids), self.assertRaises(ValueError):
                 check_paths(paths, set(), ids)
+
+    def test_central_check_routes_only_enrolled_candidate_prs_to_the_compiler(self):
+        candidate = 'matching/candidates/ARM64-001.cpp'
+        ids = {'ARM64-001'}
+        title = '[ARM64-001] Match example'
+        self.assertEqual(submitted_candidate([candidate], set(), ids, title), candidate)
+        self.assertIsNone(submitted_candidate(['notes/HCR2-001-check.md'], {'HCR2-001'}, ids, 'Observe'))
+        self.assertIsNone(submitted_candidate(['README.md'], set(), ids, 'Maintain', allow_maintenance=True))
+        with self.assertRaisesRegex(ValueError, 'title'):
+            submitted_candidate([candidate], set(), ids, 'Maintain', allow_maintenance=True)
+        with self.assertRaisesRegex(ValueError, 'must contain'):
+            submitted_candidate([], set(), ids, title)
+
+    def test_central_summary_shows_both_digests_on_a_mismatch(self):
+        actual = bytes(len(CODE))
+        with TemporaryDirectory() as temp, patch('tools.match_core.compile_candidate', return_value=actual):
+            summary = Path(temp) / 'summary.md'
+            with self.assertRaises(ByteMismatch):
+                check(ENTRY, Path('example.cpp'), (), {}, summary=summary)
+            report = summary.read_text(encoding='utf-8')
+        self.assertIn('**Byte mismatch**', report)
+        self.assertIn(f'`{ENTRY["sha256"]}` | `{hashlib.sha256(actual).hexdigest()}`', report)
 
     def test_owner_only_publication_can_record_a_core_candidate_once(self):
         repo = '6Mouse/hcr2-research'

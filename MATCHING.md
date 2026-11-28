@@ -4,10 +4,12 @@ This track covers selected, self-contained math and utility routines from the pi
 
 ## Contribute
 
-1. Pick any open function from the [dashboard](https://6mouse.github.io/hcr2-research/#matching) and open its task brief. In a local clone, run `python -m tools.match_core list` to see the catalog and `python -m tools.match_core task ARM64-001` to read a brief. If there are no open functions, [propose a reference](https://github.com/6Mouse/hcr2-research/issues/new?template=reference.yml) or choose an open research task.
-2. Install Android NDK **27.3.13750724 (r27d)**. Run `python -m tools.verify_fixture --function HCR2-005` for a compiler smoke test with a synthetic fixture. Write the candidate at the path in the brief and use its C-linkage signature when provided. Use readable C++ and explain uncertain names or behavior with an `Inferred` comment. Keep the routine self-contained. Inline assembly, embedded byte sequences, and compiler tricks used solely to force a match are outside the review standard.
-3. Run `python -m tools.match_core check ARM64-001` with your ID. The checker uses the catalog digest. For a direct comparison, use `--archive` for an archive task or `--analysis-image` for an analysis task. If the NDK is outside the default SDK location, add `--ndk` with its path.
-4. Submit just the candidate source in a PR named `[ARM64-001] Match FT_FloorFix`, substituting your task ID and symbol. Paste the check command and result in the description. CI recompiles and checks the code section's length and SHA-256 against the reviewed catalog entry.
+1. Pick any open function and read its brief. Check its open PRs to see who is already working on it. A draft PR can signal work in progress. The same briefs are available in a clone with `python -m tools.match_core task ARM64-001`, substituting your task ID. [Dashboard](https://6mouse.github.io/hcr2-research/#matching)
+2. Write the candidate at the path in the brief and use its C-linkage signature when provided. Keep it self-contained, write readable C++, and label uncertain names or behavior with an `Inferred` comment. Inline assembly, embedded byte sequences, and compiler tricks used solely to force a match are outside the review standard.
+3. Submit only the candidate file in a PR named `[ARM64-001] Match FT_FloorFix`, substituting your task ID and symbol. Describe the behavior and the evidence behind any inferred names.
+4. Open **Central submission check** on the PR. GitHub compiles your file with the base branch's verifier and Android NDK **27.3.13750724 (r27d)**. The run summary reports expected and compiled size and SHA-256. Push changes to rerun it. Mark the PR ready for review after it passes. GitHub may require approval to run a first-time fork contribution. A passing check puts the candidate up for review. The maintainer's merge and a recheck on `main` are what update public progress.
+
+Local compilation is optional. If you install the pinned NDK, run `python -m tools.match_core check ARM64-001` with your ID. Use `--ndk` for a custom SDK path, `--archive` for a direct comparison on an archive task, or `--analysis-image` for a direct comparison on an analysis task. `python -m tools.match_core smoke-test` exercises the central compiler path with a synthetic exact match and a mismatch.
 
 ## First tasks
 
