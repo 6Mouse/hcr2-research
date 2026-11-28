@@ -1,5 +1,6 @@
 [
   {"id":"HCR2-001","title":"Reproduce the core library fingerprint","area":"Reference","state":"open","acceptance":"Run archive verification on a local 1.76.1 copy and report the engine SHA-256 and command result."},
   {"id":"HCR2-002","title":"Reproduce the core ELF report","area":"Reference","state":"open","acceptance":"Generate the core report and compare its build ID, executable segment bytes and unwind count with the published report."},
-  {"id":"HCR2-008","title":"Measure one offline mechanic in a controlled test","area":"Mechanics","state":"open","acceptance":"Use the pinned 1.76.1 ARM64 build. Change one input, repeat the baseline and changed run, and report the measurements, units and uncertainty."}
+  {"id":"HCR2-008","title":"Measure one offline mechanic in a controlled test","area":"Mechanics","state":"open","acceptance":"Use the pinned 1.76.1 ARM64 build. Change one input, repeat the baseline and changed run, and report the measurements, units and uncertainty."},
+  {"id":"HCR2-009","title":"Reproduce IDA's stock-file function coverage","area":"Reference","state":"open","acceptance":"Follow FUNCTION_COUNTS.md using the pinned ARM64 core and a fresh IDA database. Report the tool version, input hash, recognized functions and unique byte coverage."}
 ]

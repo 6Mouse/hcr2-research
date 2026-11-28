@@ -19,6 +19,8 @@ python -m tools.match_core enroll ARM64-001 example_name --offset 0x1000 --size 
 
 Review and commit `core_matches.json` to open that task. The command pins the raw archive range to its hash. The [toolchain file](toolchain.json) defines the compiler used for this pilot. The original 1.76.1 build flags remain unverified.
 
+For an aggregate count from a local IDA analysis, see [Counting recognized functions](FUNCTION_COUNTS.md).
+
 Review the C++ and squash-merge a passing candidate PR. On `main`, CI recompiles it and checks its size and the digest pinned at enrollment. It then confirms who merged the PR and that the reviewed source matches the one on `main`. A passing owner merge is recorded automatically. Pages publishes the enrolled and verified bytes in decimal MB, and the configured Discord webhook gets an update. Overlapping reference ranges are rejected. The whole-core machine-code total remains unmeasured.
 
 If a passing merge needs manual recovery, run the following command with that PR's ID and URL to compare the exact archive bytes and record it locally. Commit the catalog change to `main`.

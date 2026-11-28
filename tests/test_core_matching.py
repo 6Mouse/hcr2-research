@@ -6,6 +6,7 @@ from unittest.mock import patch
 from core_matches import counts, read_matches
 from tools.automatic_matches import find_owner_merges, mark_verified
 from tools.check_core_submission import check_paths
+from tools.ida_function_stats import merge_ranges
 from tools.match_core import check_code
 from tools.notify_core import update_message
 
@@ -22,6 +23,10 @@ def catalog(*entries):
 
 
 class CoreMatchingTests(unittest.TestCase):
+    def test_ida_function_ranges_do_not_double_count_shared_tails(self):
+        chunks = [(8, 12), (0, 4), (8, 12), (2, 6), (12, 16), (20, 20)]
+        self.assertEqual(merge_ranges(chunks), [(0, 6), (8, 16)])
+
     def test_only_recorded_matches_count(self):
         verified = {**ENTRY, 'verified_on': '2026-11-28', 'evidence': 'https://example.com/pull/1'}
         open_entry = {**ENTRY, 'id': 'ARM64-002', 'symbol': 'other', 'file_offset': 0x1004}
