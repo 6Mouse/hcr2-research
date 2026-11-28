@@ -1,6 +1,6 @@
 # Contributor agents
 
-For matching, follow [MATCHING.md](MATCHING.md). Pick an open function, check for a draft or open PR, and submit only its candidate source. Read the **Central submission check** on GitHub and push a revision if needed. A local compiler is optional. Byte equality and the evidence for inferred names are separate review items.
+For matching, follow [MATCHING.md](MATCHING.md). Pick an open function, read its shared header and evidence page, and check for draft or open PRs. Submit only the candidate source. Read the **Central submission check** on GitHub and push a revision if needed. A local compiler is optional. Byte equality and the evidence for inferred names are separate review items.
 
 For observational research, read [README.md](README.md) and [tasks.json](tasks.json). The target is the pinned **1.76.1 arm64-v8a** core library `lib/arm64-v8a/libcocos2dcpp.so`. Pick an open task without claiming it. Submit your note at `notes/<task-id>-<short-name>.md`.
 

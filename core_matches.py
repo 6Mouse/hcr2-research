@@ -6,10 +6,16 @@ import re
 from urllib.parse import urlparse
 
 CATALOG = 'core_matches.json'
+PROJECT_URL = 'https://github.com/6Mouse/hcr2-research'
 
 
 def candidate_path(identifier):
     return Path('matching') / 'candidates' / f'{identifier}.cpp'
+
+
+def context_paths(group):
+    root = Path('matching')
+    return root / 'include' / 'hcr2' / f'{group}.hpp', root / 'context' / f'{group}.md'
 
 
 def format_task(entry):
@@ -17,9 +23,14 @@ def format_task(entry):
     kind = entry.get('reference_kind', 'archive')
     state = f'Verified on {entry["verified_on"]}' if entry.get('verified_on') else 'Open'
     lines = [f'{identifier} {symbol}', f'Status: {state}',
-             'Project: https://github.com/6Mouse/hcr2-research', '', entry['note']]
+             f'Project: {PROJECT_URL}', '', entry['note']]
     if entry.get('signature'):
         lines.extend(['', f'C++ signature: {entry["signature"]}'])
+    if entry.get('context'):
+        header, context = context_paths(entry['context'])
+        lines.extend(['', f'Shared header: #include <hcr2/{header.name}>',
+                      f'{PROJECT_URL}/blob/main/{header.as_posix()}',
+                      f'Source and symbol evidence: {PROJECT_URL}/blob/main/{context.as_posix()}'])
     if entry.get('examples'):
         lines.extend(['', 'Examples:', *entry['examples']])
     lines.extend([
@@ -72,6 +83,12 @@ def read_matches(data, baseline, root=None):
         if 'signature' in entry and (
                 not isinstance(entry['signature'], str) or not entry['signature'].strip()):
             raise ValueError(f'{identifier}: expected a C++ signature.')
+        if 'context' in entry:
+            group = entry['context']
+            if not isinstance(group, str) or not re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', group):
+                raise ValueError(f'{identifier}: invalid shared context name.')
+            if root is not None and not all((root / path).is_file() for path in context_paths(group)):
+                raise ValueError(f'{identifier}: shared header or evidence page is missing.')
         if type(entry.get('retain_leaf_frame_pointer', False)) is not bool:
             raise ValueError(f'{identifier}: expected a boolean leaf frame pointer setting.')
         examples = entry.get('examples', [])

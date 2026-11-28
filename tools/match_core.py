@@ -18,6 +18,9 @@ from tools.automatic_matches import find_owner_merges, mark_verified
 from tools.verify_fixture import FIXTURE, ROOT, compile_fixture, default_ndk, load_spec, sha, tools
 
 
+SHARED_INCLUDE = ROOT / 'matching' / 'include'
+
+
 def in_executable_segment(core, offset, size):
     header = core.read(64)
     if len(header) != 64 or header[:6] != b'\x7fELF\x02\x01' or unpack_from('<H', header, 18)[0] != 183:
@@ -76,20 +79,22 @@ class ByteMismatch(ValueError):
 
 
 def check_code(code, entry, reference=None):
-    if len(code) != entry['bytes'] or sha(code) != entry['sha256']:
-        raise ByteMismatch(f'{entry["id"]}: mismatch, got {len(code)} bytes · SHA-256 {sha(code)}.')
+    actual_hash = sha(code)
+    if len(code) != entry['bytes'] or actual_hash != entry['sha256']:
+        raise ByteMismatch(f'{entry["id"]} mismatch. Expected {entry["bytes"]} bytes · '
+                           f'SHA-256 {entry["sha256"]}. Compiled {len(code)} bytes · SHA-256 {actual_hash}.')
     if reference is not None and code != reference:
         raise ValueError(f'{entry["id"]}: the candidate differs from the local reference bytes.')
 
 
-def compile_candidate(entry, source, compiler, spec):
+def compile_candidate(entry, source, compiler, spec, *, include_dir):
     with TemporaryDirectory(prefix='hcr2-core-match-') as temp:
         out = Path(temp) / 'candidate'
         symbol = entry['symbol']
         options = {**spec, 'symbol': symbol}
         if entry.get('retain_leaf_frame_pointer'):
             options['flags'] = [*spec['flags'], '-fno-omit-frame-pointer', '-mno-omit-leaf-frame-pointer']
-        _, code = compile_fixture(source, out, *compiler, options)
+        _, code = compile_fixture(source, out, *compiler, options, include_dir=include_dir)
         dump = subprocess.check_output([compiler[2], '--wide', '--symbols', '--section-headers',
                                         out / 'fixture.o'], text=True, timeout=15)
         section = re.search(rf'^\s*\[\s*(\d+)\]\s+\.text\.{symbol}\s+PROGBITS\s', dump, re.MULTILINE)
@@ -100,11 +105,11 @@ def compile_candidate(entry, source, compiler, spec):
     return code
 
 
-def check(entry, source, compiler, spec, reference=None, *, summary=None):
+def check(entry, source, compiler, spec, reference=None, *, summary=None, include_dir=SHARED_INCLUDE):
     code = None
     passed = False
     try:
-        code = compile_candidate(entry, source, compiler, spec)
+        code = compile_candidate(entry, source, compiler, spec, include_dir=include_dir)
         check_code(code, entry, reference)
         passed = True
     finally:
@@ -127,9 +132,10 @@ def smoke_test(ndk):
     spec = load_spec(FIXTURE)
     compiler = tools(ndk or default_ndk(spec['ndk_package']), spec)
     entry = dict(id=spec['id'], symbol=spec['symbol'], bytes=spec['function_bytes'], sha256=spec['function_sha256'])
-    check(entry, FIXTURE / 'candidate.cpp', compiler, spec)
+    include_dir = FIXTURE / 'include'
+    check(entry, FIXTURE / 'candidate.cpp', compiler, spec, include_dir=include_dir)
     try:
-        check(entry, FIXTURE / 'nonmatch.cpp', compiler, spec)
+        check(entry, FIXTURE / 'nonmatch.cpp', compiler, spec, include_dir=include_dir)
     except ByteMismatch:
         print('PASS: the central compiler check rejected the synthetic mismatch.')
     else:

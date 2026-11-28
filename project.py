@@ -12,7 +12,9 @@ from tempfile import SpooledTemporaryFile
 from urllib.parse import urlparse
 from zipfile import BadZipFile, ZipFile
 
-from core_matches import CATALOG, candidate_path, counts as match_counts, format_task, read_matches
+from core_matches import (CATALOG, PROJECT_URL, candidate_path, context_paths, counts as match_counts,
+                          format_task, read_matches)
+from tools.index_unwind import INDEX_DIR, MANIFEST_FILE, RANGES_FILE, TSV_HEADER
 
 ROOT = Path(__file__).resolve().parent
 BLOCK = 1024 * 1024
@@ -119,6 +121,24 @@ def core_progress(baseline, tasks, matches=()):
                 observation_tasks=len(tasks), release_inventory=INVENTORY)
 
 
+def publish_range_index(baseline, output):
+    directory = ROOT / INDEX_DIR
+    manifest = (directory / MANIFEST_FILE).read_bytes()
+    index = json.loads(manifest)
+    if (index['schema'], index['version'], index['abi'], index['archive_sha256'],
+            index['library'], index['engine_sha256'], index['ranges_file']) != (
+            1, baseline['version'], baseline['abi'], baseline['archive_sha256'],
+            baseline['engine_entry'], baseline['engine_sha256'], RANGES_FILE):
+        raise ValueError('The discovery index must describe the pinned stock library.')
+    ranges = (directory / RANGES_FILE).read_bytes()
+    if (not ranges.startswith(TSV_HEADER) or ranges.count(b'\n') != index['unique_ranges'] + 1 or
+            hashlib.sha256(ranges).hexdigest() != index['ranges_sha256']):
+        raise ValueError('The discovery table differs from its manifest.')
+    (output / MANIFEST_FILE).write_bytes(manifest)
+    (output / RANGES_FILE).write_bytes(ranges)
+    return index
+
+
 def dashboard(baseline):
     tasks = read_tasks((ROOT / 'tasks.json').read_bytes())
     counts = Counter(task['state'] for task in tasks)
@@ -145,8 +165,11 @@ def dashboard(baseline):
         raise ValueError('Core library report does not match baseline.json')
     report = render_core_library(baseline, packaged['libraries'])
     (output.parent / INVENTORY).write_bytes(inventory)
+    discovery = publish_range_index(baseline, output.parent)
     catalog = read_matches((ROOT / CATALOG).read_bytes(), baseline, ROOT)
     metrics = core_progress(baseline, tasks, catalog['functions'])
+    metrics['discovery_index'] = dict(manifest=MANIFEST_FILE, unique_ranges=discovery['unique_ranges'],
+                                      covered_bytes=discovery['covered_bytes'])
     reference_rows = []
     for kind, stats in metrics['references'].items():
         verified_mb = stats['verified_bytes'] / 1_000_000
@@ -173,17 +196,25 @@ def dashboard(baseline):
         if entry.get('verified_on'):
             label = f'Verified · {entry["verified_on"]}'
             submission = f'<a href="{escape(entry["evidence"], quote=True)}">Review evidence</a>'
+        context_links = ''
+        if entry.get('context'):
+            header, context = context_paths(entry['context'])
+            context_links = (f' · <a href="{PROJECT_URL}/blob/main/{header.as_posix()}">Shared header</a>'
+                             f' · <a href="{PROJECT_URL}/blob/main/{context.as_posix()}">Source and symbols</a>')
         (packets / f'{identifier}.txt').write_text(format_task(entry), encoding='utf-8')
         entries.append(f'<li id="{identifier}"><details><summary><strong>{identifier}</strong> · '
                        f'<code>{entry["symbol"]}</code> · {entry["bytes"]:,} bytes · {kind} · {label}</summary>'
                        f'<p>{escape(entry["note"])}</p><p>File offset <code>0x{entry["file_offset"]:x}</code> · '
                        f'SHA-256 <code>{entry["sha256"]}</code></p>'
                        f'<p>Candidate <code>{candidate_path(identifier).as_posix()}</code></p>'
-                       f'<p><a href="functions/{identifier}.txt">Task brief for {identifier}</a> · '
+                       f'<p><a href="functions/{identifier}.txt">Task brief for {identifier}</a>{context_links} · '
                        f'{submission}</p></details></li>')
     for key, value in {'BASELINE': escape(f'{baseline["version"]} · {baseline["abi"]}'),
                        'HASH': escape(baseline['engine_sha256']), 'CARDS': cards, 'ROWS': '\n'.join(rows),
                        'CORE_LIBRARY': report, 'REFERENCE_ROWS': '\n'.join(reference_rows),
+                       'INDEX_COUNT': f'{discovery["unique_ranges"]:,}',
+                       'INDEX_BYTES': f'{discovery["covered_bytes"] / 1_000_000:.6f}',
+                       'INDEX_MANIFEST': MANIFEST_FILE, 'INDEX_RANGES': RANGES_FILE,
                        'VERIFIED_FUNCTIONS': str(metrics['verified_functions']),
                        'ENROLLED_FUNCTIONS': str(metrics['enrolled_functions']),
                        'AGENT_BRIEF': escape(brief.strip()),

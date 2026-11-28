@@ -102,6 +102,17 @@ class CoreMatchingTests(unittest.TestCase):
         self.assertIn('**Byte mismatch**', report)
         self.assertIn(f'`{ENTRY["sha256"]}` | `{hashlib.sha256(actual).hexdigest()}`', report)
 
+    def test_central_check_uses_headers_from_the_verifier_checkout(self):
+        source = Path('fork') / 'example.cpp'
+        compiler = ('clang', 'objcopy', 'readelf')
+        dump = '  [ 4] .text.example PROGBITS \n  1: 0 4 FUNC GLOBAL DEFAULT 4 example\n'
+        with (patch('tools.match_core.compile_fixture', return_value=(bytes(), CODE)) as compile_fixture,
+              patch('tools.match_core.subprocess.check_output', return_value=dump)):
+            check(ENTRY, source, compiler, {})
+        self.assertEqual(compile_fixture.call_args.args[0], source)
+        self.assertEqual(compile_fixture.call_args.kwargs['include_dir'],
+                         Path(__file__).resolve().parents[1] / 'matching' / 'include')
+
     def test_owner_only_publication_can_record_a_core_candidate_once(self):
         repo = '6Mouse/hcr2-research'
         path = 'matching/candidates/ARM64-001.cpp'

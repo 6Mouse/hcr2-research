@@ -8,6 +8,8 @@ An unofficial project for isolated function matching, reproducible offline mecha
 
 Pick an open function on the dashboard and submit a one-file C++ pull request. GitHub Actions compiles it with the pinned toolchain and reports whether the bytes match. You can contribute without installing the Android NDK. [Dashboard](https://6mouse.github.io/hcr2-research/#matching) · [Matching guide](MATCHING.md)
 
+The task briefs link to shared headers and symbol evidence. Use the stock ARM64 unwind index to look up a file offset when researching a new reference. [Shared headers](matching/include/hcr2) · [Source and symbol context](matching/context) · [Range index](https://6mouse.github.io/hcr2-research/#range-index)
+
 ## Run an offline research task
 
 1. Clone or download this repository. Open a terminal in the repository folder. Install Python 3.10 or newer if needed.

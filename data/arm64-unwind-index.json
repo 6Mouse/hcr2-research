@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "version": "1.76.1",
+  "abi": "arm64-v8a",
+  "archive_sha256": "62c5269ef6a52fc372b689cbe74a017ec595d7ddf0f791a04d9550ac07b33669",
+  "library": "lib/arm64-v8a/libcocos2dcpp.so",
+  "engine_sha256": "f2095931d9366d7e42e123fa127fc0523299280ad01066092204c855894c9be4",
+  "table_entries": 105543,
+  "unique_ranges": 105543,
+  "unique_starts": 105543,
+  "covered_bytes": 20788636,
+  "ranges_sha256": "9c3e5e34cead14bf26493bc591ec8b3007117afe573e669a537321274672d8af",
+  "ranges_file": "arm64-unwind-ranges.tsv",
+  "note": "Discovery metadata from PT_GNU_EH_FRAME. Ranges can be fragments or overlap, and unwind coverage can omit functions. The totals describe unwind records."
+}

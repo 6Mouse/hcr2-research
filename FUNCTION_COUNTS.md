@@ -1,5 +1,19 @@
 # Counting recognized functions
 
+## Search the stock unwind index
+
+The index reads the pinned stock ARM64 core's `PT_GNU_EH_FRAME` table and uses its unwind records to locate file-backed executable ranges. The exported columns are virtual address, file offset, and size. The pinned stock index has 105,543 distinct ranges covering 20,788,636 unique file bytes. [Search the index](https://6mouse.github.io/hcr2-research/#range-index) · [Download the table](https://6mouse.github.io/hcr2-research/arm64-unwind-ranges.tsv) · [Manifest](data/arm64-unwind-index.json)
+
+Use the index as a starting point for an individual reference proposal. An unwind record can cover a fragment, and functions can have no unwind entry. The covered bytes measure the union of the exported ranges. Verified matching totals come from the reviewed task catalog.
+
+Regenerate and compare the published table and manifest with a local copy of the pinned archive.
+
+```powershell
+python -m tools.index_unwind "C:\path\to\HCR2-1.76.1.apks" --check
+```
+
+## IDA function coverage
+
 IDA can report how many functions it recognized and how many bytes those ranges cover. The result depends on the input image, the analyzer version and the database. Use the stock 1.76.1 ARM64 core verified against `baseline.json` when comparing with this project.
 
 ## Get a report in IDA

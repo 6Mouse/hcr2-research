@@ -62,11 +62,12 @@ def tools(ndk, spec):
     return clang, objcopy, readelf
 
 
-def compile_fixture(source, out, clang, objcopy, readelf, spec):
+def compile_fixture(source, out, clang, objcopy, readelf, spec, *, include_dir=None):
     out.mkdir()
     # Use the same relative source name so the ELF source symbol is reproducible.
     shutil.copyfile(source, out / 'fixture.cpp')
-    subprocess.run([clang, *spec['flags'], '-c', 'fixture.cpp', '-o', 'fixture.o'],
+    include_flags = ['-I', str(include_dir.resolve())] if include_dir is not None else []
+    subprocess.run([clang, *spec['flags'], *include_flags, '-c', 'fixture.cpp', '-o', 'fixture.o'],
                    cwd=out, check=True, timeout=30)
     relocs = subprocess.check_output([readelf, '--relocs', 'fixture.o'], cwd=out,
                                     text=True, timeout=15)
@@ -86,11 +87,14 @@ def verify(args, spec):
     compiler_tools = tools(ndk, spec)
     print(f'Host: {platform.system()} | NDK: {spec["ndk_revision"]}', flush=True)
     print('Flags:', ' '.join(spec['flags']), flush=True)
+    include_dir = args.fixture / 'include'
+    compile_options = {'include_dir': include_dir} if include_dir.is_dir() else {}
     with TemporaryDirectory(prefix='arm64-match-') as temp:
         root = Path(temp)
         ref_source = args.fixture / 'reference.cpp'
-        reference, code = compile_fixture(ref_source, root / 'reference', *compiler_tools, spec)
-        repeat, _ = compile_fixture(ref_source, root / 'repeat', *compiler_tools, spec)
+        reference, code = compile_fixture(ref_source, root / 'reference', *compiler_tools, spec,
+                                          **compile_options)
+        repeat, _ = compile_fixture(ref_source, root / 'repeat', *compiler_tools, spec, **compile_options)
         print(f'Reference object SHA-256: {sha(reference)}', flush=True)
         print(f'Reference function: {len(code)} bytes, SHA-256 {sha(code)}', flush=True)
         if (reference != repeat or sha(reference) != spec['object_sha256'] or
@@ -98,7 +102,7 @@ def verify(args, spec):
             print('FAIL: reference build differs from the locked artifact.', file=sys.stderr)
             return 1
         _, control = compile_fixture(args.fixture / 'nonmatch.cpp', root / 'control',
-                                     *compiler_tools, spec)
+                                     *compiler_tools, spec, **compile_options)
         if control == code:
             print('FAIL: negative control unexpectedly matches.', file=sys.stderr)
             return 1
@@ -106,7 +110,8 @@ def verify(args, spec):
             print('PASS: reference hashes and negative control.')
             return 0
         candidate_source = args.candidate or args.fixture / 'candidate.cpp'
-        _, candidate = compile_fixture(candidate_source, root / 'candidate', *compiler_tools, spec)
+        _, candidate = compile_fixture(candidate_source, root / 'candidate', *compiler_tools, spec,
+                                       **compile_options)
         if candidate != code:
             print(f'FAIL: candidate {len(candidate)} bytes, SHA-256 {sha(candidate)}', file=sys.stderr)
             return 1
