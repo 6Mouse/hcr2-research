@@ -12,7 +12,7 @@ import sys
 from tempfile import NamedTemporaryFile, TemporaryDirectory
 from zipfile import BadZipFile, ZipFile
 
-from core_matches import CATALOG, candidate_path, format_task, read_matches
+from core_matches import CATALOG, candidate_path, format_task, offset_symbol, read_matches
 from project import digest, verify_release
 from tools.aarch64_relocations import read_sites, resolve, validate_sites
 from tools.automatic_matches import find_owner_merges, mark_verified
@@ -92,9 +92,15 @@ def compile_candidate(entry, source, compiler, spec, *, include_dir):
     with TemporaryDirectory(prefix='hcr2-core-match-') as temp:
         out = Path(temp) / 'candidate'
         symbol = entry['symbol']
-        options = {**spec, 'symbol': symbol}
+        flags = list(spec['flags'])
         if entry.get('retain_leaf_frame_pointer'):
-            options['flags'] = [*spec['flags'], '-fno-omit-frame-pointer', '-mno-omit-leaf-frame-pointer']
+            flags.extend(['-fno-omit-frame-pointer', '-mno-omit-leaf-frame-pointer'])
+        if 'file_offset' in entry:
+            alias = offset_symbol(entry['file_offset'])
+            if alias != symbol:
+                # Compile the offset-based source name under the catalog symbol so it shares the declared ABI.
+                flags.append(f'-D{alias}={symbol}')
+        options = {**spec, 'symbol': symbol, 'flags': flags}
         relocations = bool(entry.get('relocations'))
         _, code = compile_fixture(source, out, *compiler, options, include_dir=include_dir,
                                   allow_relocations=relocations)
@@ -139,6 +145,8 @@ def smoke_test(ndk):
     entry = dict(id=spec['id'], symbol=spec['symbol'], bytes=spec['function_bytes'], sha256=spec['function_sha256'])
     include_dir = FIXTURE / 'include'
     check(entry, FIXTURE / 'candidate.cpp', compiler, spec, include_dir=include_dir)
+    check({**entry, 'id': 'placeholder-smoke', 'file_offset': 0x1000}, FIXTURE / 'placeholder.cpp',
+          compiler, spec, include_dir=include_dir)
     try:
         check(entry, FIXTURE / 'nonmatch.cpp', compiler, spec, include_dir=include_dir)
     except ByteMismatch:
@@ -181,7 +189,7 @@ def main():
     task.add_argument('id')
     enroll = commands.add_parser('enroll', help='Pin a reviewed reference range from the local archive')
     enroll.add_argument('id')
-    enroll.add_argument('symbol')
+    enroll.add_argument('symbol', nargs='?', help='Defaults to sub_<hex file offset>')
     enroll.add_argument('--offset', type=lambda value: int(value, 0), required=True)
     enroll.add_argument('--size', type=int, required=True)
     enroll.add_argument('--note', required=True, help='Explain how you verified the function boundary and role')
@@ -235,7 +243,7 @@ def main():
             entry = next(entry for entry in entries if entry['id'] == args.id)
             print(format_task(entry), end='')
         elif args.command == 'enroll':
-            entry = dict(id=args.id, symbol=args.symbol, file_offset=args.offset,
+            entry = dict(id=args.id, symbol=args.symbol or offset_symbol(args.offset), file_offset=args.offset,
                          bytes=args.size, note=args.note, sha256='0' * 64)
             entries.append(entry)
             read_matches(json.dumps(catalog), baseline, ROOT)

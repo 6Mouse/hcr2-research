@@ -109,10 +109,12 @@ class CoreMatchingTests(unittest.TestCase):
         dump = '  [ 4] .text.example PROGBITS \n  1: 0 4 FUNC GLOBAL DEFAULT 4 example\n'
         with (patch('tools.match_core.compile_fixture', return_value=(bytes(), CODE)) as compile_fixture,
               patch('tools.match_core.subprocess.check_output', return_value=dump)):
-            check(ENTRY, source, compiler, {})
+            check(ENTRY, source, compiler, {'flags': []})
         self.assertEqual(compile_fixture.call_args.args[0], source)
+        self.assertEqual(compile_fixture.call_args.args[-1]['flags'], ['-Dsub_1000=example'])
         self.assertEqual(compile_fixture.call_args.kwargs['include_dir'],
                          Path(__file__).resolve().parents[1] / 'matching' / 'include')
+        self.assertIn('example or sub_1000', format_task(ENTRY))
 
     def test_owner_only_publication_can_record_a_core_candidate_once(self):
         repo = '6Mouse/hcr2-research'

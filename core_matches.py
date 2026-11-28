@@ -15,6 +15,10 @@ def candidate_path(identifier):
     return Path('matching') / 'candidates' / f'{identifier}.cpp'
 
 
+def offset_symbol(file_offset):
+    return f'sub_{file_offset:x}'
+
+
 def context_paths(group):
     root = Path('matching')
     return root / 'include' / 'hcr2' / f'{group}.hpp', root / 'context' / f'{group}.md'
@@ -22,6 +26,8 @@ def context_paths(group):
 
 def format_task(entry):
     identifier, symbol = entry['id'], entry['symbol']
+    alias = offset_symbol(entry['file_offset'])
+    definition_names = symbol if symbol == alias else f'{symbol} or {alias}'
     kind = entry.get('reference_kind', 'archive')
     state = f'Verified on {entry["verified_on"]}' if entry.get('verified_on') else 'Open'
     lines = [f'{identifier} {symbol}', f'Status: {state}',
@@ -39,6 +45,7 @@ def format_task(entry):
         '', f'Reference: {kind}', f'Reference file offset: 0x{entry["file_offset"]:x}',
         f'Function size: {entry["bytes"]} bytes', f'Function SHA-256: {entry["sha256"]}',
         '', f'Candidate: {candidate_path(identifier).as_posix()}',
+        f'Allowed C++ definition names: {definition_names}',
         f'Pull request title: [{identifier}] Match {symbol}',
         'Workflow: https://6mouse.github.io/hcr2-research/agent.txt',
     ])

@@ -18,4 +18,4 @@ body:
     id: provenance
     attributes:
       label: Reference evidence when needed
-      description: If the function has no task ID, give its build fingerprint, file offset, exact byte length, role, and naming or dependency evidence. Edit this issue as you gather evidence. The maintainer assigns a task ID after review.
+      description: If the function has no task ID, give its build fingerprint, file offset, exact byte length, and any known dependencies. A guessed name is optional. Edit this issue as you gather evidence. The maintainer assigns a task ID after review.
