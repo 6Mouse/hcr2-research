@@ -12,7 +12,7 @@ from tempfile import SpooledTemporaryFile
 from urllib.parse import urlparse
 from zipfile import BadZipFile, ZipFile
 
-from core_matches import CATALOG, counts as match_counts, read_matches
+from core_matches import CATALOG, candidate_path, counts as match_counts, read_matches
 
 ROOT = Path(__file__).resolve().parent
 BLOCK = 1024 * 1024
@@ -144,15 +144,23 @@ def dashboard(baseline):
     entries = []
     for entry in catalog['functions']:
         label = 'Open'
+        kind = 'Analysis reference' if entry.get('reference_kind') == 'analysis' else 'Archive reference'
         if entry.get('verified_on'):
             label = f'<a href="{escape(entry["evidence"], quote=True)}">Verified · {entry["verified_on"]}</a>'
-        entries.append(f'<li><strong>{entry["id"]}</strong> · <code>{entry["symbol"]}</code> · '
-                       f'{entry["bytes"]:,} bytes · {label}</li>')
+        identifier = entry['id']
+        entries.append(f'<li id="{identifier}"><details><summary><strong>{identifier}</strong> · '
+                       f'<code>{entry["symbol"]}</code> · {entry["bytes"]:,} bytes · {kind} · {label}</summary>'
+                       f'<p>{escape(entry["note"])}</p><p>File offset <code>0x{entry["file_offset"]:x}</code> · '
+                       f'SHA-256 <code>{entry["sha256"]}</code></p>'
+                       f'<p>Candidate <code>{candidate_path(identifier).as_posix()}</code><br>'
+                       f'<code>python -m tools.match_core check {identifier}</code></p></details></li>')
     for key, value in {'BASELINE': escape(f'{baseline["version"]} · {baseline["abi"]}'),
                        'HASH': escape(baseline['engine_sha256']), 'CARDS': cards, 'ROWS': '\n'.join(rows),
                        'CORE_LIBRARY': report, 'VERIFIED_MB': f'{metrics["verified_machine_code_mb"]:.6f}',
                        'ENROLLED_MB': f'{metrics["enrolled_machine_code_mb"]:.6f}',
                        'OPEN_MATCHES': str(metrics['enrolled_functions'] - metrics['verified_functions']),
+                       'ANALYSIS_ENROLLED_BYTES': f'{metrics["enrolled_analysis_bytes"]:,}',
+                       'ANALYSIS_VERIFIED_BYTES': f'{metrics["verified_analysis_bytes"]:,}',
                        'AGENT_BRIEF': escape(brief.strip()),
                        'MATCHES': ''.join(entries) or '<li>Waiting for the first verified reference.</li>'}.items():
         page = page.replace('%%' + key + '%%', value)

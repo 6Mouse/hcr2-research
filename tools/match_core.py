@@ -13,7 +13,7 @@ from tempfile import NamedTemporaryFile, TemporaryDirectory
 from zipfile import BadZipFile, ZipFile
 
 from core_matches import CATALOG, candidate_path, read_matches
-from project import verify_release
+from project import digest, verify_release
 from tools.automatic_matches import find_owner_merges, mark_verified
 from tools.verify_fixture import ROOT, compile_fixture, default_ndk, sha, tools
 
@@ -38,6 +38,8 @@ def in_executable_segment(core, offset, size):
 
 
 def reference_bytes(archive, baseline, entry):
+    if entry.get('reference_kind') == 'analysis':
+        raise ValueError('This task uses the pinned analysis image. Use --analysis-image for a direct comparison.')
     fingerprint = verify_release(archive, baseline)
     if not (fingerprint['match'] and fingerprint['archive_match']):
         raise ValueError('Use the pinned 1.76.1 APKS archive from baseline.json.')
@@ -52,11 +54,28 @@ def reference_bytes(archive, baseline, entry):
         return core.read(size)
 
 
+def analysis_bytes(image, catalog, entry):
+    if entry.get('reference_kind') != 'analysis':
+        raise ValueError('This task uses the original archive. Use --archive for a direct comparison.')
+    with image.open('rb') as reference:
+        if digest(reference) != catalog['analysis_image_sha256']:
+            raise ValueError('The local analysis image differs from the pinned SHA-256.')
+        reference.seek(0)
+        offset, size = entry['file_offset'], entry['bytes']
+        if not in_executable_segment(reference, offset, size):
+            raise ValueError('The range must be inside one file-backed ARM64 executable segment.')
+        reference.seek(offset)
+        code = reference.read(size)
+    if len(code) != size or sha(code) != entry['sha256']:
+        raise ValueError('The function range does not match the pinned analysis digest.')
+    return code
+
+
 def check_code(code, entry, reference=None):
     if len(code) != entry['bytes'] or sha(code) != entry['sha256']:
         raise ValueError(f'{entry["id"]}: mismatch, got {len(code)} bytes · SHA-256 {sha(code)}.')
     if reference is not None and code != reference:
-        raise ValueError(f'{entry["id"]}: the candidate differs from the archive bytes.')
+        raise ValueError(f'{entry["id"]}: the candidate differs from the local reference bytes.')
 
 
 def check(entry, source, compiler, spec, reference=None):
@@ -72,7 +91,7 @@ def check(entry, source, compiler, spec, reference=None):
         if not section or re.search(declaration, dump, re.MULTILINE) is None:
             raise ValueError(f'{entry["id"]}: expected one global function covering its code section.')
         check_code(code, entry, reference)
-    mode = 'exact archive bytes' if reference is not None else 'pinned size and SHA-256'
+    mode = 'exact local reference bytes' if reference is not None else 'pinned size and SHA-256'
     print(f'PASS {entry["id"]} · {symbol} · {len(code)} bytes · {mode}')
 
 
@@ -105,12 +124,14 @@ def main():
     check_one = commands.add_parser('check', help='Compile and verify one candidate')
     check_one.add_argument('id')
     check_one.add_argument('--candidate', type=Path)
-    check_one.add_argument('--archive', type=Path, help='Also compare the original function bytes directly')
     check_all = commands.add_parser('check-all', help='Check every candidate present in the working tree')
     record = commands.add_parser('record', help='Record a reviewed exact match in the local catalog')
     record.add_argument('id')
-    record.add_argument('--archive', type=Path, required=True)
     record.add_argument('--evidence', required=True, help='URL of the reviewed PR or evidence')
+    for command in (check_one, record):
+        reference = command.add_mutually_exclusive_group(required=command is record)
+        reference.add_argument('--archive', type=Path, help='Directly compare against the original archive')
+        reference.add_argument('--analysis-image', type=Path, help='Directly compare against the local analysis ELF')
     for command in (check_one, check_all, record):
         command.add_argument('--ndk', type=Path, help='Location of the pinned Android NDK')
     args = parser.parse_args()
@@ -135,7 +156,8 @@ def main():
         elif args.command == 'list':
             for entry in entries:
                 state = 'verified' if entry.get('verified_on') else 'open'
-                print(f'{entry["id"]} · {entry["symbol"]} · {entry["bytes"]} bytes · {state} · '
+                kind = 'analysis reference' if entry.get('reference_kind') == 'analysis' else 'archive reference'
+                print(f'{entry["id"]} | {entry["symbol"]} | {entry["bytes"]} bytes | {kind} | {state} | '
                       f'{candidate_path(entry["id"]).as_posix()}')
             if not entries:
                 print('No original 1.76.1 core functions enrolled yet.')
@@ -160,7 +182,12 @@ def main():
                     raise ValueError(f'{entry["id"]} is already verified.')
                 source = getattr(args, 'candidate', None) or ROOT / candidate_path(entry['id'])
                 archive = getattr(args, 'archive', None)
-                ref = reference_bytes(archive, baseline, entry) if archive else None
+                image = getattr(args, 'analysis_image', None)
+                ref = None
+                if archive:
+                    ref = reference_bytes(archive, baseline, entry)
+                elif image:
+                    ref = analysis_bytes(image, catalog, entry)
                 check(entry, source, compiler, spec, ref)
             if args.command == 'record':
                 targets[0].update(verified_on=date.today().isoformat(), evidence=args.evidence)

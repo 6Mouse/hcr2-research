@@ -46,13 +46,16 @@ def update_message(before, after, before_matches=(), after_matches=()):
         lines.append(f'New verified observations: {identifiers}')
     if matched:
         lines.extend(f'New match: {entry["id"]} · {entry["bytes"]:,} bytes · {entry["verified_on"]}'
+                     + (' · analysis reference' if entry.get('reference_kind') == 'analysis' else '')
                      for entry in matched[:16])
         if len(matched) > 16:
             lines.append(f'And {len(matched) - 16} more matches.')
     metrics = counts(after_matches)
     lines.extend((f'Observations verified: {len(verified)}/{len(after)}',
                   f'Machine code verified: {metrics["verified_machine_code_bytes"] / 1_000_000:.6f} MB · '
-                  f'{metrics["enrolled_machine_code_bytes"] / 1_000_000:.6f} MB enrolled', f'<{DASHBOARD}>'))
+                  f'{metrics["enrolled_machine_code_bytes"] / 1_000_000:.6f} MB enrolled against the archive',
+                  f'Analysis reference: {metrics["verified_analysis_bytes"]:,}/{metrics["enrolled_analysis_bytes"]:,} bytes',
+                  f'<{DASHBOARD}>'))
     return '\n'.join(lines)
 
 

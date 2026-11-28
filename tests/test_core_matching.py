@@ -32,7 +32,8 @@ class CoreMatchingTests(unittest.TestCase):
         open_entry = {**ENTRY, 'id': 'ARM64-002', 'symbol': 'other', 'file_offset': 0x1004}
         entries = read_matches(catalog(verified, open_entry), BASELINE)['functions']
         self.assertEqual(counts(entries), dict(enrolled_functions=2, verified_functions=1,
-                                              enrolled_machine_code_bytes=8, verified_machine_code_bytes=4))
+                                              enrolled_machine_code_bytes=8, verified_machine_code_bytes=4,
+                                              enrolled_analysis_bytes=0, verified_analysis_bytes=0))
         self.assertIn('New match: ARM64-001 · 4 bytes', update_message([], [], [], entries))
         self.assertEqual(update_message([], [], entries, entries), '')
 
@@ -47,8 +48,21 @@ class CoreMatchingTests(unittest.TestCase):
         check_code(CODE, ENTRY, CODE)
         with self.assertRaisesRegex(ValueError, 'mismatch'):
             check_code(bytes(4), ENTRY)
-        with self.assertRaisesRegex(ValueError, 'archive bytes'):
+        with self.assertRaisesRegex(ValueError, 'local reference bytes'):
             check_code(CODE, ENTRY, bytes(4))
+
+    def test_analysis_matches_cannot_increase_archive_progress(self):
+        entry = {**ENTRY, 'reference_kind': 'analysis', 'verified_on': '2026-11-28',
+                 'evidence': 'https://example.com/pull/1'}
+        with self.assertRaisesRegex(ValueError, 'pinned analysis image'):
+            read_matches(catalog(entry), BASELINE)
+        data = json.loads(catalog(entry))
+        data['analysis_image_sha256'] = 'b' * 64
+        rows = read_matches(json.dumps(data), BASELINE)['functions']
+        metrics = counts(rows)
+        self.assertEqual(metrics['verified_machine_code_bytes'], 0)
+        self.assertEqual(metrics['verified_analysis_bytes'], len(CODE))
+        self.assertIn('analysis reference', update_message([], [], [], rows))
 
     def test_public_candidate_pr_can_change_only_the_enrolled_source(self):
         path = 'matching/candidates/ARM64-001.cpp'
