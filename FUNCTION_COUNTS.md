@@ -26,6 +26,19 @@ A fresh IDA Pro 9.2 analysis of the unchanged core returned the following counts
 
 The stock [ELF report](release_inventory.json) records 105,543 unwind index entries. IDA's stock-file count describes the code it recognized in that file. It cannot establish the total number or byte sizes of all shipped functions.
 
+## Analysis-image comparison
+
+The same IDA Pro 9.2 procedure completed on the pinned local analysis image, SHA-256 `4958100bf28fab3531da9c21a691a0504210bcd959c4b074734ce075ad63ae96`.
+
+| Measurement | Stock file | Analysis image |
+| --- | ---: | ---: |
+| Recognized functions | 918 | 101,593 |
+| Sum of function chunk bytes | 32,608 | 18,351,488 |
+| Unique function range bytes | 32,584 | 18,347,056 |
+| Instruction item bytes | 25,028 | 18,339,444 |
+
+The file-backed executable segment boundaries and unwind index contents are identical across the inputs. Within those segments, 20,586,737 bytes differ in the analysis image. Its IDA counts are coverage measurements for that image. The whole-core function total and the number of byte-matched functions are separate questions. The three enrolled FreeType references were checked against that image and differ from the corresponding stock ranges.
+
 Each catalog entry needs independent evidence of the routine's identity, exact boundaries, and readable reference bytes before it can become a matching task.
 
 [IDA function and chunk API](https://python.docs.hex-rays.com/idautils/index.html#idautils.Functions)
