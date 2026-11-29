@@ -226,6 +226,60 @@
           "addend": 0
         }
       ]
+    },
+    {
+      "id": "ARM64-014",
+      "symbol": "chainTrackOnScreenResize",
+      "reference_kind": "analysis",
+      "file_offset": 15948184,
+      "virtual_address": 15948184,
+      "bytes": 20,
+      "sha256": "fe1c41c199a45be5cdba4c6c7f6d049dcd23f3c7337d1c2cb0e5010004a9e73a",
+      "note": "Forwards the track to the vertex updater with rebuild set to true.",
+      "context": "chain-track-vertices",
+      "signature": "extern \"C\" void chainTrackOnScreenResize(ChainTrack* track, const ChainTrackViewportSize* size)",
+      "examples": [
+        "Track A is forwarded as the first argument. The rebuild flag is true regardless of the second argument."
+      ],
+      "retain_leaf_frame_pointer": true,
+      "disable_post_ra_scheduler": true,
+      "ownership_evidence": "HCR2 ChainTrack vtable slot 165 identifies the ARM64 wrapper. The HCR2 1.7.0 ChainTrack::onScreenResize symbol forwards the same flag to its vertex-update method.",
+      "relocations": [
+        {
+          "offset": 16,
+          "kind": "R_AARCH64_JUMP26",
+          "symbol": "chainTrackUpdateVertices",
+          "target_address": 15945372,
+          "addend": 0
+        }
+      ]
+    },
+    {
+      "id": "ARM64-015",
+      "symbol": "chainTrackSyncPhysicsTransform",
+      "reference_kind": "analysis",
+      "file_offset": 15948236,
+      "virtual_address": 15948236,
+      "bytes": 20,
+      "sha256": "60297c86f5b834cc2cf8db59f2b70a03ed1ef330fe0bbfbb0fefa6ee76070ac2",
+      "note": "Forwards the track to the vertex updater with rebuild set to false.",
+      "context": "chain-track-vertices",
+      "signature": "extern \"C\" void chainTrackSyncPhysicsTransform(ChainTrack* track, float deltaSeconds)",
+      "examples": [
+        "Track A is forwarded as the first argument. The rebuild flag is false regardless of the second argument."
+      ],
+      "retain_leaf_frame_pointer": true,
+      "disable_post_ra_scheduler": true,
+      "ownership_evidence": "HCR2 ChainTrack vtable slot 167 identifies the ARM64 wrapper. The HCR2 1.7.0 ChainTrack::syncPhysicsTransform symbol forwards the same flag to its vertex-update method.",
+      "relocations": [
+        {
+          "offset": 16,
+          "kind": "R_AARCH64_JUMP26",
+          "symbol": "chainTrackUpdateVertices",
+          "target_address": 15945372,
+          "addend": 0
+        }
+      ]
     }
   ]
 }
