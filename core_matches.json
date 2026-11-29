@@ -20,7 +20,28 @@
         "Positions -1, 0, 1, 2, 6, 7, 8, 9 return 0, 0, 0.4, 0.8, 0.8, 0.4, 0, 0 respectively."
       ],
       "retain_leaf_frame_pointer": true,
+      "disable_post_ra_scheduler": true,
       "ownership_evidence": "The original HCR2 1.7.0 symbol table identifies Utils::getRampedWeight; the distinctive ramp logic matches the 1.76.1 reference and is known from HCR2 code."
+    },
+    {
+      "id": "ARM64-005",
+      "symbol": "isNarrowLayout",
+      "reference_kind": "analysis",
+      "file_offset": 30132600,
+      "virtual_address": 30132600,
+      "bytes": 32,
+      "sha256": "4bd59369c5518a2b8ffb42ea0f41065fcde227b6ad1fd286302ecc5c5af3147e",
+      "note": "Calls the aspect-ratio helper and tests whether the width-to-height ratio is below 1.5.",
+      "context": "display-layout",
+      "signature": "extern \"C\" bool isNarrowLayout()",
+      "examples": [
+        "A width-to-height ratio of 1.25 returns true.",
+        "Ratios of 1.5 and 2 return false."
+      ],
+      "ownership_evidence": "The predicate is in the HCR2 Utils block and calls the neighboring width-to-height division helper corresponding to HCR2 1.7.0's Utils::getAspectRatio.",
+      "relocations": [
+        {"offset": 8, "kind": "R_AARCH64_CALL26", "symbol": "hcr2GetAspectRatio", "target_address": 30132388, "addend": 0}
+      ]
     }
   ]
 }

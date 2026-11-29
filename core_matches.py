@@ -56,6 +56,8 @@ def format_task(entry):
         lines.append('This task counts toward analysis-reference totals only.')
     if entry.get('retain_leaf_frame_pointer'):
         lines.append('The verifier keeps frame pointers in leaf functions for this task.')
+    if entry.get('disable_post_ra_scheduler'):
+        lines.append('The verifier disables scheduling after register allocation for this task.')
     if entry.get('relocations'):
         lines.append('The verifier resolves the approved ARM64 relocations before comparing the bytes.')
         for site in entry['relocations']:
@@ -108,6 +110,8 @@ def read_matches(data, baseline, root=None, *, allow_legacy=False):
                 raise ValueError(f'{identifier}: shared header or evidence page is missing.')
         if type(entry.get('retain_leaf_frame_pointer', False)) is not bool:
             raise ValueError(f'{identifier}: expected a boolean leaf frame pointer setting.')
+        if type(entry.get('disable_post_ra_scheduler', False)) is not bool:
+            raise ValueError(f'{identifier}: expected a boolean post-register-allocation scheduler setting.')
         validate_sites(entry)
         examples = entry.get('examples', [])
         if not isinstance(examples, list) or any(

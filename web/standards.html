@@ -19,7 +19,7 @@
 
     <h2 id="automated-checks">Automated checks</h2>
     <ul>
-      <li>The pull request must contribute one candidate at <code>matching/candidates/&lt;ID&gt;.cpp</code> for an enrolled task. Follow the task brief for the pull request title.</li>
+      <li>Contributors can work on several functions in parallel. Open a separate pull request for each enrolled task with a single candidate at <code>matching/candidates/&lt;ID&gt;.cpp</code>. Follow the task brief for each pull request title.</li>
       <li>The pinned compiler builds the candidate in isolation. The verifier checks that the expected function fills its ELF code section, then applies any reviewed relocations recorded for that routine.</li>
       <li>The resulting length and SHA-256 must match the enrolled reference. Progress records accepted merges after the match is checked again. <a href="../#matching">Match progress</a></li>
     </ul>

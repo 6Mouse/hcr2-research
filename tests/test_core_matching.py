@@ -70,6 +70,13 @@ class CoreMatchingTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'boolean leaf frame pointer setting'):
             read_matches(catalog({**ENTRY, 'retain_leaf_frame_pointer': 'true'}), BASELINE)
 
+    def test_post_ra_scheduler_setting_is_explicit_in_task_brief(self):
+        entries = read_matches(catalog({**ENTRY, 'disable_post_ra_scheduler': True}), BASELINE)['functions']
+        self.assertIn('disables scheduling after register allocation', format_task(entries[0]))
+        self.assertNotIn('disables scheduling after register allocation', format_task(ENTRY))
+        with self.assertRaisesRegex(ValueError, 'boolean post-register-allocation scheduler setting'):
+            read_matches(catalog({**ENTRY, 'disable_post_ra_scheduler': 'false'}), BASELINE)
+
     def test_analysis_matches_cannot_increase_archive_progress(self):
         entry = {**ENTRY, 'reference_kind': 'analysis', 'verified_on': '2026-11-28',
                  'evidence': 'https://example.com/pull/1'}

@@ -95,6 +95,8 @@ def compile_candidate(entry, source, compiler, spec, *, include_dir):
         flags = list(spec['flags'])
         if entry.get('retain_leaf_frame_pointer'):
             flags.extend(['-fno-omit-frame-pointer', '-mno-omit-leaf-frame-pointer'])
+        if entry.get('disable_post_ra_scheduler'):
+            flags.extend(['-mllvm', '-enable-post-misched=false'])
         if 'file_offset' in entry:
             alias = offset_symbol(entry['file_offset'])
             if alias != symbol:
