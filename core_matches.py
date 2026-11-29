@@ -8,6 +8,7 @@ from urllib.parse import urlparse
 from tools.aarch64_relocations import validate_sites
 
 CATALOG = 'core_matches.json'
+GAME_SCOPE = 'game-authored-functions'
 PROJECT_URL = 'https://github.com/6Mouse/hcr2-research'
 
 
@@ -32,6 +33,8 @@ def format_task(entry):
     state = f'Verified on {entry["verified_on"]}' if entry.get('verified_on') else 'Open'
     lines = [f'{identifier} {symbol}', f'Status: {state}',
              f'Project: {PROJECT_URL}', '', entry['note']]
+    if entry.get('ownership_evidence'):
+        lines.extend(['', f'Game provenance: {entry["ownership_evidence"]}'])
     if entry.get('signature'):
         lines.extend(['', f'C++ signature: {entry["signature"]}'])
     if entry.get('context'):
@@ -60,8 +63,11 @@ def format_task(entry):
     return '\n'.join(lines) + '\n'
 
 
-def read_matches(data, baseline, root=None):
+def read_matches(data, baseline, root=None, *, allow_legacy=False):
     catalog = json.loads(data)
+    game_scope = catalog.get('scope') == GAME_SCOPE
+    if not game_scope and not (allow_legacy and 'scope' not in catalog):
+        raise ValueError('The matching catalog must be scoped to game-authored functions.')
     if (catalog['version'], catalog['abi'], catalog['core_sha256']) != (
             baseline['version'], baseline['abi'], baseline['engine_sha256']):
         raise ValueError('The matching catalog must use the pinned ARM64 core build.')
@@ -88,6 +94,9 @@ def read_matches(data, baseline, root=None):
         spans.append((offset, offset + size))
         if not re.fullmatch(r'[0-9a-f]{64}', entry['sha256']) or not entry['note'].strip():
             raise ValueError(f'{identifier}: missing digest or reference note.')
+        evidence = entry.get('ownership_evidence')
+        if game_scope and (not isinstance(evidence, str) or not evidence.strip()):
+            raise ValueError(f'{identifier}: game ownership evidence is required.')
         if 'signature' in entry and (
                 not isinstance(entry['signature'], str) or not entry['signature'].strip()):
             raise ValueError(f'{identifier}: expected a C++ signature.')

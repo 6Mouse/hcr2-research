@@ -15,7 +15,7 @@
     </nav>
 
     <h1>Quality standards</h1>
-    <p>These rules apply to individually reviewed routines in the HCR2 1.76.1 Android ARM64 build.</p>
+    <p>These rules apply to individually reviewed, game-authored routines in the HCR2 1.76.1 Android ARM64 build. Engine functions and imported code such as FreeType are outside the matching scope.</p>
 
     <h2 id="automated-checks">Automated checks</h2>
     <ul>
@@ -26,9 +26,10 @@
 
     <h2 id="source-review">Maintainer review</h2>
     <ol>
+      <li><strong>Establish game authorship.</strong> Record evidence that the routine was authored for HCR2 before it enters the catalog. A stock offset or unwind entry locates code but does not establish where it came from.</li>
       <li><strong>Express the behavior in C++.</strong> Use C++ types, expressions, and control flow for the routine. Keep inline assembly, embedded instructions, and directives or attributes used solely to force a match out of the candidate. Raise possible toolchain changes with evidence in the claim.</li>
       <li><strong>Use the task’s ABI and shared declarations.</strong> Preserve the listed signature, linkage, and type layout. Use fields and types from the shared header when available. Document the evidence for any inferred layout so it can be reviewed.</li>
-      <li><strong>Identify external references.</strong> Use the dependencies listed in the task brief. If a call or data reference needs a new relocation or a different target, record the evidence in the claim for review before updating the task.</li>
+      <li><strong>Identify external references.</strong> Use the dependencies listed in the task brief. Reference engine and library code through approved dependencies and use existing upstream source where applicable. If a call or data reference needs a new relocation or a different target, record the evidence in the claim for review before updating the task.</li>
       <li><strong>Use stable placeholders where useful.</strong> The catalog symbol and <code>sub_&lt;file_offset&gt;</code> are accepted function names. Write the offset in lowercase hex without <code>0x</code>. Local names such as <code>var_0</code> are fine. Useful comments explain behavior, evidence, or uncertainty.</li>
       <li><strong>Keep reference material local.</strong> Link the claim from your pull request. Keep original game files, binaries, and raw reference bytes local. Cite upstream dependencies and follow their licenses if reusing source.</li>
     </ol>

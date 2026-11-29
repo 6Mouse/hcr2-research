@@ -1,11 +1,11 @@
 name: Claim a function
-description: Claim one routine for the HCR2 1.76.1 ARM64 byte-matching workflow.
+description: Claim one game-authored routine for the HCR2 1.76.1 ARM64 byte-matching workflow.
 title: "[Function claim] 0x"
 body:
   - type: markdown
     attributes:
       value: |
-        Claims are public and non-exclusive. Use this issue for the claim and any reference review. The project matches selected isolated math and utility routines from the pinned 1.76.1 ARM64 core. Keep binaries, raw code bytes, and private inputs local.
+        Claims are public and non-exclusive. Use this issue for the claim and any reference review. The project matches selected HCR2-authored game routines from the pinned 1.76.1 ARM64 library. Engine functions and imported code such as FreeType are outside the scope. Keep binaries, raw code bytes, and private inputs local.
   - type: input
     id: target
     attributes:
@@ -18,4 +18,4 @@ body:
     id: provenance
     attributes:
       label: Reference evidence when needed
-      description: If the function has no task ID, give its build fingerprint, file offset, exact byte length, and any known dependencies. A guessed name is optional. Edit this issue as you gather evidence. The maintainer assigns a task ID after review.
+      description: If the function has no task ID, give its build fingerprint, file offset, exact byte length, evidence of HCR2 authorship, and any known dependencies. A guessed name is optional. Edit this issue as you gather evidence. The maintainer assigns a task ID after review.

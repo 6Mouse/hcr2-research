@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from core_matches import counts, format_task, read_matches
+from core_matches import GAME_SCOPE, counts, format_task, read_matches
 from tools.automatic_matches import find_owner_merges, mark_verified
 from tools.check_core_submission import submitted_candidate
 from tools.ida_function_stats import merge_ranges
@@ -16,15 +16,25 @@ from tools.notify_core import update_message
 BASELINE = dict(version='1.76.1', abi='arm64-v8a', engine_sha256='a' * 64)
 CODE = b'\x1f\x20\x03\xd5'
 ENTRY = dict(id='ARM64-001', symbol='example', file_offset=0x1000, bytes=len(CODE),
-             sha256=hashlib.sha256(CODE).hexdigest(), note='Synthetic test range.')
+             sha256=hashlib.sha256(CODE).hexdigest(), note='Synthetic test range.',
+             ownership_evidence='Original fixture authored for this test.')
 
 
 def catalog(*entries):
-    return json.dumps(dict(version=BASELINE['version'], abi=BASELINE['abi'],
+    return json.dumps(dict(scope=GAME_SCOPE, version=BASELINE['version'], abi=BASELINE['abi'],
                            core_sha256=BASELINE['engine_sha256'], functions=entries))
 
 
 class CoreMatchingTests(unittest.TestCase):
+    def test_live_catalog_requires_game_provenance(self):
+        with self.assertRaisesRegex(ValueError, 'game ownership evidence'):
+            read_matches(catalog({**ENTRY, 'ownership_evidence': ''}), BASELINE)
+        legacy = json.loads(catalog(ENTRY))
+        del legacy['scope']
+        with self.assertRaisesRegex(ValueError, 'game-authored'):
+            read_matches(json.dumps(legacy), BASELINE)
+        self.assertEqual(read_matches(json.dumps(legacy), BASELINE, allow_legacy=True)['functions'], [ENTRY])
+
     def test_ida_function_ranges_do_not_double_count_shared_tails(self):
         chunks = [(8, 12), (0, 4), (8, 12), (2, 6), (12, 16), (20, 20)]
         self.assertEqual(merge_ranges(chunks), [(0, 6), (8, 16)])

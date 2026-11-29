@@ -51,7 +51,7 @@ The same IDA Pro 9.2 procedure completed on the pinned local analysis image, SHA
 | Unique function range bytes | 32,584 | 18,347,056 |
 | Instruction item bytes | 25,028 | 18,339,444 |
 
-The file-backed executable segment boundaries and unwind index contents are identical across the inputs. Within those segments, 20,586,737 bytes differ in the analysis image. Its IDA counts are coverage measurements for that image. The whole-core function total and the number of byte-matched functions are separate questions. The three enrolled FreeType references were checked against that image and differ from the corresponding stock ranges.
+The file-backed executable segment boundaries and unwind index contents are identical across the inputs. Within those segments, 20,586,737 bytes differ in the analysis image. Its IDA counts measure coverage for that image. The matching catalog tracks reviewed HCR2-authored routines and identifies the reference used for each match.
 
 Each catalog entry needs independent evidence of the routine's identity, exact boundaries, and readable reference bytes before it can become a matching task.
 

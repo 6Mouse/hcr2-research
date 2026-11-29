@@ -111,7 +111,7 @@ def core_progress(baseline, tasks, matches=()):
                    verified_bytes=counts[f'verified_{byte_key}'])
         for kind, byte_key in (('archive', 'machine_code_bytes'), ('analysis', 'analysis_bytes'))
     }
-    return dict(scope='hcr2-1.76.1-arm64-core', version=baseline['version'], abi=baseline['abi'],
+    return dict(scope='hcr2-1.76.1-arm64-game-functions', version=baseline['version'], abi=baseline['abi'],
                 library=baseline['engine_entry'], sha256=baseline['engine_sha256'],
                 **counts, references=references,
                 verified_machine_code_mb=counts['verified_machine_code_bytes'] / 1_000_000,
@@ -175,6 +175,10 @@ def dashboard(baseline):
     (output.parent / 'agent.txt').write_text(brief, encoding='utf-8')
     packets = output.parent / 'functions'
     packets.mkdir(exist_ok=True)
+    current_packets = {f'{entry["id"]}.txt' for entry in catalog['functions']}
+    for stale in packets.glob('ARM64-*.txt'):
+        if re.fullmatch(r'ARM64-\d{3,}\.txt', stale.name) and stale.name not in current_packets:
+            stale.unlink()
     entries = []
     for entry in catalog['functions']:
         identifier = entry['id']

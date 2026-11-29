@@ -27,7 +27,7 @@ def matches_at(revision, *, allow_missing=False):
     baseline = json.loads(data_at(revision, 'baseline.json'))
     if allow_missing and not subprocess.check_output(['git', 'ls-tree', revision, '--', CATALOG], timeout=30):
         return []
-    return read_matches(data_at(revision, CATALOG), baseline)['functions']
+    return read_matches(data_at(revision, CATALOG), baseline, allow_legacy=allow_missing)['functions']
 
 
 def update_message(before, after, before_matches=(), after_matches=()):

@@ -193,6 +193,7 @@ def main():
     enroll.add_argument('--offset', type=lambda value: int(value, 0), required=True)
     enroll.add_argument('--size', type=int, required=True)
     enroll.add_argument('--note', required=True, help='Explain how you verified the function boundary and role')
+    enroll.add_argument('--ownership-evidence', required=True, help='Describe evidence that HCR2 owns the routine')
     enroll.add_argument('--archive', type=Path, required=True)
     check_one = commands.add_parser('check', help='Compile and verify one candidate')
     check_one.add_argument('id')
@@ -244,7 +245,8 @@ def main():
             print(format_task(entry), end='')
         elif args.command == 'enroll':
             entry = dict(id=args.id, symbol=args.symbol or offset_symbol(args.offset), file_offset=args.offset,
-                         bytes=args.size, note=args.note, sha256='0' * 64)
+                         bytes=args.size, note=args.note, ownership_evidence=args.ownership_evidence,
+                         sha256='0' * 64)
             entries.append(entry)
             read_matches(json.dumps(catalog), baseline, ROOT)
             entry['sha256'] = sha(reference_bytes(args.archive, baseline, entry))
