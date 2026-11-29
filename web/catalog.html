@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Function catalog · hcr2decomp</title>
+  <link rel="stylesheet" href="../site.css">
+  <script src="../catalog.js" defer></script>
+</head>
+<body>
+<main class="wide">
+  <nav aria-label="Project pages"><a href="../">hcr2decomp</a><a href="../join/">Join</a><a href="../historical/">Optional naming reference</a></nav>
+  <h1>ARM64 function catalog</h1>
+  <p>Browse the 1.76.1 stock library’s indexed code ranges. Size in bytes gives a rough indication of effort. Unwind records can describe fragments and can omit functions.</p>
+  <p>Reviewed HCR2-authored entries have a byte-match task. Use the claim form to establish authorship and exact boundaries for other entries. Known engine and library entries are excluded from matching.</p>
+  <p><a id="discovery-data" href="../discovery_catalog.json">Download catalog JSON</a> · <a href="../arm64-unwind-ranges.tsv">Stock offsets TSV</a></p>
+  <form id="catalog-filters" class="filters" hidden>
+    <label>File offset, virtual address, or task ID <input id="catalog-query" type="search" placeholder="0x1cbc7c8 or ARM64-004"></label>
+    <label>Status <select id="catalog-state">
+      <option value="all">All entries</option><option value="enrolled">Ready to match</option><option value="unreviewed">Needs review</option><option value="verified">Verified</option><option value="excluded">Excluded</option>
+    </select></label>
+    <label>Maximum size <select id="catalog-size">
+      <option value="all">Any size</option><option value="128">128 bytes</option><option value="512">512 bytes</option><option value="2048">2,048 bytes</option>
+    </select></label>
+    <label>Sort <select id="catalog-sort">
+      <option value="offset">File offset</option><option value="smallest">Smallest first</option><option value="largest">Largest first</option>
+    </select></label>
+  </form>
+  <p id="catalog-status" role="status">Loading the catalog…</p>
+  <noscript><p>The JSON and TSV downloads include the full index.</p></noscript>
+  <div class="table-scroll">
+    <table id="catalog-table" hidden>
+      <caption>Stock ARM64 indexed ranges</caption>
+      <thead><tr><th scope="col">Function</th><th scope="col">File offset</th><th scope="col">Virtual address</th><th scope="col">Bytes</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead>
+      <tbody id="catalog-rows"></tbody>
+    </table>
+  </div>
+  <nav id="catalog-pages" aria-label="Catalog pagination" hidden>
+    <button id="catalog-previous" type="button">Previous</button><span id="catalog-page"></span><button id="catalog-next" type="button">Next</button>
+  </nav>
+</main>
+</body>
+</html>

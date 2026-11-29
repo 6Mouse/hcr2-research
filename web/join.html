@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Join · hcr2decomp</title>
+  <link rel="stylesheet" href="../site.css">
+  <script defer src="../join.js"></script>
+  <style>
+    #agent-prompt{box-sizing:border-box;display:block;width:100%;margin:.65rem 0;padding:.85rem;font:inherit}
+    #copy-prompt{padding:.45rem .8rem;font:inherit;cursor:pointer}
+    #copy-status{margin-left:.6rem}
+  </style>
+</head>
+<body>
+<main>
+  <nav aria-label="Project pages"><a href="../">hcr2decomp</a><a href="../catalog/">Catalog</a><a href="../standards/">Quality standards</a><a href="../legal/">Legal</a></nav>
+  <h1>Join hcr2decomp</h1>
+  <p>Work with your coding agent on one reviewed HCR2 1.76.1 ARM64 function at a time.</p>
+  <label for="agent-prompt"><strong>Give your agent this prompt</strong></label>
+  <textarea id="agent-prompt" rows="3" readonly>Read https://6mouse.github.io/hcr2-research/agent.txt and help me contribute one eligible function to hcr2decomp.</textarea>
+  <button id="copy-prompt" type="button" hidden>Copy prompt</button><span id="copy-status" class="muted" role="status"></span>
+  <section aria-labelledby="workflow">
+    <h2 id="workflow">How a contribution works</h2>
+    <ol>
+      <li><strong>Sign in to GitHub.</strong> Use your existing session if available. For GitHub CLI, use <code>gh auth login --web</code> and approve in your browser. <a href="https://cli.github.com/manual/gh_auth_login">GitHub CLI sign-in</a></li>
+      <li><strong>Open one claim.</strong> Choose a function in the catalog. Use the same issue to add any evidence required for enrollment, then read the task brief. <a href="https://github.com/6Mouse/hcr2-research/issues/new?template=function-claim.yml">Open GitHub claim</a></li>
+      <li><strong>Submit one C++ file.</strong> Link the claim from your pull request and read the <strong>Central submission check</strong> verdict on GitHub. Progress updates after an accepted merge. <a href="../agent.txt">Agent brief</a></li>
+    </ol>
+  </section>
+</main>
+</body>
+</html>

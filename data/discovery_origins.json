@@ -1,0 +1,17 @@
+{
+  "engine_sha256": "f2095931d9366d7e42e123fa127fc0523299280ad01066092204c855894c9be4",
+  "excluded": [
+    {"file_offset": 16258720, "bytes": 20, "reason": "Inherited Cocos2d ParticleSystem method"},
+    {"file_offset": 16258740, "bytes": 20, "reason": "Inherited Cocos2d ParticleSystem method"},
+    {"file_offset": 32555856, "bytes": 20, "reason": "Inherited Cocos2d ParticleSystem method"},
+    {"file_offset": 33317756, "bytes": 36, "reason": "FreeType library routine"},
+    {"file_offset": 33317792, "bytes": 40, "reason": "FreeType library routine"},
+    {"file_offset": 33317832, "bytes": 28, "reason": "FreeType library routine"},
+    {"file_offset": 33318184, "bytes": 88, "reason": "FreeType library routine"},
+    {"file_offset": 33318272, "bytes": 84, "reason": "FreeType library routine"},
+    {"file_offset": 33318356, "bytes": 52, "reason": "FreeType library routine"},
+    {"file_offset": 33318408, "bytes": 72, "reason": "FreeType library routine"},
+    {"file_offset": 33364336, "bytes": 20, "reason": "FreeType library routine"},
+    {"file_offset": 33364356, "bytes": 80, "reason": "FreeType library routine"}
+  ]
+}

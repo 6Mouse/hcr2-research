@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Historical naming reference · hcr2decomp</title>
+  <link rel="stylesheet" href="../site.css">
+</head>
+<body>
+  <main>
+    <nav aria-label="Project pages">
+      <a href="../">Project</a>
+      <a href="../catalog/">Function catalog</a>
+      <a href="../standards/">Quality standards</a>
+    </nav>
+
+    <h1>Historical naming reference</h1>
+    <p>If you want to suggest a function name while working on a match, HCR2 1.7.0 for Android exposes some useful C++ symbols in its ARMv7 library. This reference is optional. The catalog symbol and placeholder names are accepted, and the verifier uses only the assigned 1.76.1 ARM64 reference.</p>
+
+    <h2>Inspect a local copy</h2>
+    <p>Use your own legally obtained copy of HCR2 1.7.0. Open the APK as a ZIP and extract <code>lib/armeabi-v7a/libcocos2dcpp.so</code> locally. Keep the APK and library out of contributions.</p>
+    <ul>
+      <li>In IDA, open the ELF and choose <strong>View → Open subviews → Exports</strong> to inspect the defined exported symbols. <a href="https://docs.hex-rays.com/ida-9.2/user-guide/user-interface/subviews">IDA subviews</a></li>
+      <li>From the extracted library’s directory, run the Android NDK’s <code>llvm-readelf --wide --dyn-syms --demangle libcocos2dcpp.so</code>. Filter for <code>FUNC</code> entries with a defined section index. <code>UND</code> denotes imported symbols. <a href="https://www.llvm.org/docs/CommandGuide/llvm-readelf.html">LLVM command guide</a></li>
+    </ul>
+
+    <h2>Suggest a name</h2>
+    <p>Compare the candidate’s behavior, calls, and data layout across releases. Check whether the symbol belongs to a game routine or to an upstream library. Addresses, calling conventions, and type layouts differ between ARMv7 and ARM64, so use the ABI from the 1.76.1 task brief. If you suggest a name, record the historical symbol and the evidence linking it to the current function in the claim. Say where the correspondence is uncertain.</p>
+    <p>For example, the historical library exports <code>Utils::getRampedWeight(float, float, RampedRange)</code>. Its range checks and ramp calculations provide a naming lead for <a href="../functions/ARM64-004.txt">ARM64-004</a>. The exact symbol in 1.76.1 is unknown.</p>
+  </main>
+</body>
+</html>

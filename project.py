@@ -14,6 +14,7 @@ from urllib.parse import urlparse
 from zipfile import BadZipFile, ZipFile
 
 from core_matches import CATALOG, counts as match_counts, format_task, read_matches
+from tools.discovery_catalog import ORIGINS_FILE, build_discovery_catalog
 from tools.index_unwind import INDEX_DIR, MANIFEST_FILE, RANGES_FILE, TSV_HEADER
 
 ROOT = Path(__file__).resolve().parent
@@ -136,7 +137,7 @@ def publish_range_index(baseline, output):
         raise ValueError('The discovery table differs from its manifest.')
     (output / MANIFEST_FILE).write_bytes(manifest)
     (output / RANGES_FILE).write_bytes(ranges)
-    return index
+    return index, ranges
 
 
 def dashboard(baseline):
@@ -144,8 +145,9 @@ def dashboard(baseline):
     page = (ROOT / 'dashboard.html').read_text(encoding='utf-8')
     output = ROOT / 'dist' / 'index.html'
     output.parent.mkdir(exist_ok=True)
-    copyfile(ROOT / 'web' / 'site.css', output.parent / 'site.css')
-    for slug in ('legal', 'standards'):
+    for asset in ('site.css', 'catalog.js', 'join.js'):
+        copyfile(ROOT / 'web' / asset, output.parent / asset)
+    for slug in ('legal', 'standards', 'join', 'catalog', 'historical'):
         route = output.parent / slug
         route.mkdir(exist_ok=True)
         copyfile(ROOT / 'web' / f'{slug}.html', route / 'index.html')
@@ -155,10 +157,17 @@ def dashboard(baseline):
         raise ValueError('Core library report does not match baseline.json')
     validate_core_library(baseline, packaged['libraries'])
     (output.parent / INVENTORY).write_bytes(inventory)
-    discovery = publish_range_index(baseline, output.parent)
+    discovery, ranges = publish_range_index(baseline, output.parent)
     catalog = read_matches((ROOT / CATALOG).read_bytes(), baseline, ROOT)
+    origins = json.loads((ROOT / INDEX_DIR / ORIGINS_FILE).read_bytes())
+    public_index = build_discovery_catalog(ranges, discovery, catalog['functions'], origins)
+    discovery_catalog = 'discovery_catalog.json'
+    (output.parent / discovery_catalog).write_text(
+        json.dumps(public_index, separators=(',', ':')) + '\n', encoding='utf-8'
+    )
     metrics = core_progress(baseline, tasks, catalog['functions'])
-    metrics['discovery_index'] = dict(manifest=MANIFEST_FILE, unique_ranges=discovery['unique_ranges'],
+    metrics['discovery_index'] = dict(manifest=MANIFEST_FILE, catalog=discovery_catalog,
+                                      unique_ranges=discovery['unique_ranges'],
                                       covered_bytes=discovery['covered_bytes'])
     reference_rows = []
     for kind, stats in metrics['references'].items():
@@ -188,7 +197,6 @@ def dashboard(baseline):
                        f'<code>{entry["symbol"]}</code></a> · {entry["bytes"]:,} bytes · {state}</li>')
     for key, value in {'BASELINE': escape(f'{baseline["version"]} · {baseline["abi"]}'),
                        'REFERENCE_ROWS': '\n'.join(reference_rows) or '<li>No enrolled reference bytes.</li>',
-                       'INDEX_RANGES': RANGES_FILE,
                        'VERIFIED_FUNCTIONS': str(metrics['verified_functions']),
                        'ENROLLED_FUNCTIONS': str(metrics['enrolled_functions']),
                        'MATCHES': ''.join(entries) or '<li>Waiting for the first verified reference.</li>'}.items():

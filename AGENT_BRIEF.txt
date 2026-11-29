@@ -2,14 +2,17 @@ repository = https://github.com/6Mouse/hcr2-research
 target = HCR2 1.76.1 arm64-v8a lib/arm64-v8a/libcocos2dcpp.so
 scope = exact machine-code matches for selected HCR2-authored game routines
 exclude = engine functions and imported code, including FreeType
-catalog = https://6mouse.github.io/hcr2-research/core_matches.json
-stock_offsets = https://6mouse.github.io/hcr2-research/arm64-unwind-ranges.tsv
+join = https://6mouse.github.io/hcr2-research/join/
+catalog = https://6mouse.github.io/hcr2-research/catalog/
+discovery_json = https://6mouse.github.io/hcr2-research/discovery_catalog.json
+reviewed_tasks = https://6mouse.github.io/hcr2-research/core_matches.json
+historical_names_optional = https://6mouse.github.io/hcr2-research/historical/
 task_brief = https://6mouse.github.io/hcr2-research/functions/<ID>.txt
 claim = https://github.com/6Mouse/hcr2-research/issues/new?template=function-claim.yml
 progress = https://6mouse.github.io/hcr2-research/progress.json
 standards = https://6mouse.github.io/hcr2-research/standards/
 
-1. Open a claim issue with the stock file offset or an ARM64 task ID. Claims are public and non-exclusive. If the routine has no ID, add the reference fingerprint, exact bounds, evidence of HCR2 authorship, and any dependency evidence to that issue and wait for enrollment. Stock offsets are a discovery aid that also covers code outside the scope.
+1. Use GitHub for sign-in. If using the GitHub CLI, check gh auth status and use gh auth login --web if needed. Open the claim form from a catalog entry. Claims are public and non-exclusive. For an unreviewed range, add the reference fingerprint, exact bounds, evidence of HCR2 authorship, and any dependency evidence to the claim before a matching PR. Known engine and imported code is excluded.
 2. Read the task brief and quality standards. Submit matching/candidates/<ID>.cpp in a PR titled [<ID>] Match <catalog symbol>. Link your claim. Use the listed signature, shared header, and approved dependencies. Define the function with its catalog symbol or sub_<file_offset> using lowercase hex without 0x. Local names such as var_0 are fine. Naming can wait until the bytes match. Keep binaries and raw reference bytes local.
 3. Read Central submission check on the PR. GitHub compares the compiled function to the pinned reference bytes and reruns the check after each push. Revise until it passes. GitHub may require approval for a first-time contributor's workflow.
 4. The maintainer reviews and squash-merges passing submissions. GitHub rechecks the merge and updates the progress totals automatically.
