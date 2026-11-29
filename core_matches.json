@@ -113,8 +113,16 @@
       "retain_leaf_frame_pointer": true,
       "ownership_evidence": "The HCR2 1.7.0 symbol Utils::getLocalTimeStampNow identifies the game wrapper. Both versions forward a null pointer to the platform time function.",
       "relocations": [
-        {"offset": 16, "kind": "R_AARCH64_JUMP26", "symbol": "time", "target_address": 36233488, "addend": 0}
-      ]
+        {
+          "offset": 16,
+          "kind": "R_AARCH64_JUMP26",
+          "symbol": "time",
+          "target_address": 36233488,
+          "addend": 0
+        }
+      ],
+      "verified_on": "2026-11-29",
+      "evidence": "https://github.com/6Mouse/hcr2-research/pull/17"
     },
     {
       "id": "ARM64-009",
@@ -130,8 +138,16 @@
       "disable_post_ra_scheduler": true,
       "ownership_evidence": "The HCR2 1.7.0 symbol Utils::Random::operator()(float) identifies the game wrapper. The comparison matches the older overload's sample in the unit interval and inclusive threshold.",
       "relocations": [
-        {"offset": 16, "kind": "R_AARCH64_CALL26", "symbol": "nextRandomWord", "target_address": 16026852, "addend": 0}
-      ]
+        {
+          "offset": 16,
+          "kind": "R_AARCH64_CALL26",
+          "symbol": "nextRandomWord",
+          "target_address": 16026852,
+          "addend": 0
+        }
+      ],
+      "verified_on": "2026-11-29",
+      "evidence": "https://github.com/6Mouse/hcr2-research/pull/16"
     }
   ]
 }
