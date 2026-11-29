@@ -77,8 +77,11 @@ async function loadCatalog() {
   const response = await fetch(document.querySelector('#discovery-data').href);
   if (!response.ok) throw new Error('Catalog download failed');
   const {entries} = await response.json();
-  const incoming = new URLSearchParams(window.location.search).get('offset');
-  if (incoming) query.value = incoming;
+  const filters = new URLSearchParams(window.location.search);
+  const offset = filters.get('offset');
+  const initialState = filters.get('state');
+  if (offset) query.value = offset;
+  if (Object.keys(statusLabels).includes(initialState)) state.value = initialState;
   let selected = [];
   let page = 0;
 

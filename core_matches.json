@@ -148,6 +148,84 @@
       ],
       "verified_on": "2026-11-29",
       "evidence": "https://github.com/6Mouse/hcr2-research/pull/16"
+    },
+    {
+      "id": "ARM64-010",
+      "symbol": "terrainBlockWidth",
+      "reference_kind": "analysis",
+      "file_offset": 19470248,
+      "bytes": 20,
+      "sha256": "cea94e12513bd040d1ae4aee3e958aaab3b0b745d57cd97059763bdc30560eb6",
+      "note": "Returns the block's stored width as a float.",
+      "context": "terrain-block-geometry",
+      "signature": "extern \"C\" float terrainBlockWidth(const TerrainBlockGeometry* block)",
+      "examples": [
+        "Stored widths of 12.5 and 0 return 12.5 and 0 respectively."
+      ],
+      "retain_leaf_frame_pointer": true,
+      "disable_post_ra_scheduler": true,
+      "ownership_evidence": "The HCR2 TerrainBlock vtable uniquely owns the ARM64 routine. Constructor analysis and the equivalent HCR2 1.7.0 TerrainBlock symbols identify the field."
+    },
+    {
+      "id": "ARM64-011",
+      "symbol": "terrainBlockStartPos",
+      "reference_kind": "analysis",
+      "file_offset": 19470172,
+      "bytes": 20,
+      "sha256": "f567964670549031b3d65176d0fc99e46d6bd5403a77edfa05f0bd9f01e7e464",
+      "note": "Returns the address of the stored start position.",
+      "context": "terrain-block-geometry",
+      "signature": "extern \"C\" const TerrainPoint* terrainBlockStartPos(const TerrainBlockGeometry* block)",
+      "examples": [
+        "A block with start position (2, 3) returns an address within the block whose coordinates are (2, 3)."
+      ],
+      "retain_leaf_frame_pointer": true,
+      "disable_post_ra_scheduler": true,
+      "ownership_evidence": "The HCR2 TerrainBlock vtable uniquely owns the ARM64 routine. Constructor analysis and the equivalent HCR2 1.7.0 TerrainBlock symbols identify the field."
+    },
+    {
+      "id": "ARM64-012",
+      "symbol": "terrainBlockEndPos",
+      "reference_kind": "analysis",
+      "file_offset": 19470192,
+      "bytes": 20,
+      "sha256": "ebfa3e8d734d5bde0783031b2e783f50eda8e59b0e22260f38c5b5ec6c69d0cf",
+      "note": "Returns the address of the stored end position.",
+      "context": "terrain-block-geometry",
+      "signature": "extern \"C\" const TerrainPoint* terrainBlockEndPos(const TerrainBlockGeometry* block)",
+      "examples": [
+        "A block with end position (14.5, 8) returns an address within the block whose coordinates are (14.5, 8)."
+      ],
+      "retain_leaf_frame_pointer": true,
+      "disable_post_ra_scheduler": true,
+      "ownership_evidence": "The HCR2 TerrainBlock vtable uniquely owns the ARM64 routine. Constructor analysis and the equivalent HCR2 1.7.0 TerrainBlock symbols identify the field."
+    },
+    {
+      "id": "ARM64-013",
+      "symbol": "findNonemptyNamedChild",
+      "reference_kind": "analysis",
+      "file_offset": 30133308,
+      "virtual_address": 30133308,
+      "bytes": 56,
+      "sha256": "345dbec6c8fa44fe5ba6029e6037d13c80d94f2bd00abd3002aec1f4836c2208",
+      "note": "Checks the root and the name before forwarding to the scene's child lookup.",
+      "context": "named-scene-child",
+      "signature": "extern \"C\" SceneNode* findNonemptyNamedChild(SceneNode* root, const std::string& name)",
+      "examples": [
+        "A null root or an empty name returns null without a lookup.",
+        "For a valid root and a nonempty name, the result comes from lookupNamedChild."
+      ],
+      "retain_leaf_frame_pointer": true,
+      "ownership_evidence": "The wrapper is in the HCR2 Utils group and is called directly from the HCR2 custom-level popup to resolve its controls.",
+      "relocations": [
+        {
+          "offset": 40,
+          "kind": "R_AARCH64_JUMP26",
+          "symbol": "lookupNamedChild",
+          "target_address": 32493928,
+          "addend": 0
+        }
+      ]
     }
   ]
 }

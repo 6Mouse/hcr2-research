@@ -52,8 +52,12 @@ def format_task(entry):
         f'Pull request title: [{identifier}] Match {symbol}',
         'Workflow: https://6mouse.github.io/hcr2-research/agent.txt',
     ])
+    lines.append('GitHub checks the compiled size and SHA-256 without a reference upload.')
     if kind == 'analysis':
+        lines.append('Direct local comparison requires a permitted copy of the analysis image pinned in core_matches.json.')
         lines.append('This task counts toward analysis-reference totals only.')
+    else:
+        lines.append('Direct local comparison requires a permitted copy of the stock archive pinned in baseline.json.')
     if entry.get('retain_leaf_frame_pointer'):
         lines.append('The verifier keeps frame pointers in leaf functions for this task.')
     if entry.get('disable_post_ra_scheduler'):
