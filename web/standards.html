@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quality standards · hcr2decomp</title>
+  <link rel="stylesheet" href="../site.css">
+</head>
+<body>
+  <main>
+    <nav aria-label="Project">
+      <a href="../">Project</a>
+      <a href="../agent.txt">Agent brief</a>
+      <a href="../legal/">Legal</a>
+    </nav>
+
+    <h1>Quality standards</h1>
+    <p>These rules apply to individually reviewed routines in the HCR2 1.76.1 Android ARM64 build.</p>
+
+    <h2 id="automated-checks">Automated checks</h2>
+    <ul>
+      <li>The pull request must contribute one candidate at <code>matching/candidates/&lt;ID&gt;.cpp</code> for an enrolled task. Follow the task brief for the pull request title.</li>
+      <li>The pinned compiler builds the candidate in isolation. The verifier checks that the expected function fills its ELF code section, then applies any reviewed relocations recorded for that routine.</li>
+      <li>The resulting length and SHA-256 must match the enrolled reference. Progress records accepted merges after the match is checked again. <a href="../#matching">Match progress</a></li>
+    </ul>
+
+    <h2 id="source-review">Maintainer review</h2>
+    <ol>
+      <li><strong>Express the behavior in C++.</strong> Use C++ types, expressions, and control flow for the routine. Keep inline assembly, embedded instructions, and directives or attributes used solely to force a match out of the candidate. Raise possible toolchain changes with evidence in the claim.</li>
+      <li><strong>Use the task’s ABI and shared declarations.</strong> Preserve the listed signature, linkage, and type layout. Use fields and types from the shared header when available. Document the evidence for any inferred layout so it can be reviewed.</li>
+      <li><strong>Identify external references.</strong> Use the dependencies listed in the task brief. If a call or data reference needs a new relocation or a different target, record the evidence in the claim for review before updating the task.</li>
+      <li><strong>Use stable placeholders where useful.</strong> The catalog symbol and <code>sub_&lt;file_offset&gt;</code> are accepted function names. Write the offset in lowercase hex without <code>0x</code>. Local names such as <code>var_0</code> are fine. Useful comments explain behavior, evidence, or uncertainty.</li>
+      <li><strong>Keep reference material local.</strong> Link the claim from your pull request. Keep original game files, binaries, and raw reference bytes local. Cite upstream dependencies and follow their licenses if reusing source.</li>
+    </ol>
+
+    <p>Adapted for HCR2’s per-function workflow from the <a href="https://f4decomp.com/standards">F4Decomp quality standards</a>.</p>
+  </main>
+</body>
+</html>

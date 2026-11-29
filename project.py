@@ -6,6 +6,7 @@ from html import escape
 import json
 from pathlib import Path
 import re
+from shutil import copyfile
 import subprocess
 import sys
 from tempfile import SpooledTemporaryFile
@@ -143,6 +144,11 @@ def dashboard(baseline):
     page = (ROOT / 'dashboard.html').read_text(encoding='utf-8')
     output = ROOT / 'dist' / 'index.html'
     output.parent.mkdir(exist_ok=True)
+    copyfile(ROOT / 'web' / 'site.css', output.parent / 'site.css')
+    for slug in ('legal', 'standards'):
+        route = output.parent / slug
+        route.mkdir(exist_ok=True)
+        copyfile(ROOT / 'web' / f'{slug}.html', route / 'index.html')
     inventory = (ROOT / INVENTORY).read_bytes()
     packaged = json.loads(inventory)
     if (packaged['version'], packaged['archive_sha256']) != (baseline['version'], baseline['archive_sha256']):
