@@ -98,6 +98,40 @@
       "ownership_evidence": "HCR2's relative-date formatter calls this utility before choosing its Yesterday and days-ago labels. The older HCR2 Utils::getDayTimeStamp symbol uses the same seconds-per-day calculation with a clock input.",
       "verified_on": "2026-11-29",
       "evidence": "https://github.com/6Mouse/hcr2-research/pull/12"
+    },
+    {
+      "id": "ARM64-008",
+      "symbol": "localTimeTimestamp",
+      "reference_kind": "analysis",
+      "file_offset": 30138856,
+      "virtual_address": 30138856,
+      "bytes": 20,
+      "sha256": "a0913ad9193a5c9711a321f9676405fee48c9de6c13ac74158590e83a892aef9",
+      "note": "Returns the current local clock timestamp through the platform time function.",
+      "context": "local-clock",
+      "signature": "extern \"C\" time_t localTimeTimestamp()",
+      "retain_leaf_frame_pointer": true,
+      "ownership_evidence": "The HCR2 1.7.0 symbol Utils::getLocalTimeStampNow identifies the game wrapper. Both versions forward a null pointer to the platform time function.",
+      "relocations": [
+        {"offset": 16, "kind": "R_AARCH64_JUMP26", "symbol": "time", "target_address": 36233488, "addend": 0}
+      ]
+    },
+    {
+      "id": "ARM64-009",
+      "symbol": "randomChance",
+      "reference_kind": "analysis",
+      "file_offset": 30131656,
+      "virtual_address": 30131656,
+      "bytes": 52,
+      "sha256": "cd618cb203a78f4a6d743799b25f00cd5b407a9c35b7a4a8968b8bd5e4f8e491",
+      "note": "Draws from the supplied generator, scales the draw by 2 to the power of -32, and returns whether it is at most the threshold.",
+      "context": "random-chance",
+      "signature": "extern \"C\" bool randomChance(RandomState* state, float probability)",
+      "disable_post_ra_scheduler": true,
+      "ownership_evidence": "The HCR2 1.7.0 symbol Utils::Random::operator()(float) identifies the game wrapper. The comparison matches the older overload's sample in the unit interval and inclusive threshold.",
+      "relocations": [
+        {"offset": 16, "kind": "R_AARCH64_CALL26", "symbol": "nextRandomWord", "target_address": 16026852, "addend": 0}
+      ]
     }
   ]
 }
