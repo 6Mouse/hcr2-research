@@ -21,7 +21,9 @@
       ],
       "retain_leaf_frame_pointer": true,
       "disable_post_ra_scheduler": true,
-      "ownership_evidence": "The original HCR2 1.7.0 symbol table identifies Utils::getRampedWeight; the distinctive ramp logic matches the 1.76.1 reference and is known from HCR2 code."
+      "ownership_evidence": "The original HCR2 1.7.0 symbol table identifies Utils::getRampedWeight; the distinctive ramp logic matches the 1.76.1 reference and is known from HCR2 code.",
+      "verified_on": "2026-11-29",
+      "evidence": "https://github.com/6Mouse/hcr2-research/pull/8"
     },
     {
       "id": "ARM64-005",
@@ -40,8 +42,16 @@
       ],
       "ownership_evidence": "The predicate is in the HCR2 Utils block and calls the neighboring width-to-height division helper corresponding to HCR2 1.7.0's Utils::getAspectRatio.",
       "relocations": [
-        {"offset": 8, "kind": "R_AARCH64_CALL26", "symbol": "hcr2GetAspectRatio", "target_address": 30132388, "addend": 0}
-      ]
+        {
+          "offset": 8,
+          "kind": "R_AARCH64_CALL26",
+          "symbol": "hcr2GetAspectRatio",
+          "target_address": 30132388,
+          "addend": 0
+        }
+      ],
+      "verified_on": "2026-11-29",
+      "evidence": "https://github.com/6Mouse/hcr2-research/pull/9"
     },
     {
       "id": "ARM64-006",
@@ -54,11 +64,21 @@
       "note": "Calls the aspect-ratio helper and tests whether the width-to-height ratio exceeds 2.0.",
       "context": "display-layout",
       "signature": "extern \"C\" bool isWideLayout()",
-      "examples": ["A ratio of 2.25 returns true. A ratio of 2 returns false."],
+      "examples": [
+        "A ratio of 2.25 returns true. A ratio of 2 returns false."
+      ],
       "ownership_evidence": "The HCR2 loading screen and vehicle customization code call this predicate. Its dependency is the HCR2 width-to-height division helper also used by ARM64-005.",
       "relocations": [
-        {"offset": 8, "kind": "R_AARCH64_CALL26", "symbol": "hcr2GetAspectRatio", "target_address": 30132388, "addend": 0}
-      ]
+        {
+          "offset": 8,
+          "kind": "R_AARCH64_CALL26",
+          "symbol": "hcr2GetAspectRatio",
+          "target_address": 30132388,
+          "addend": 0
+        }
+      ],
+      "verified_on": "2026-11-29",
+      "evidence": "https://github.com/6Mouse/hcr2-research/pull/13"
     },
     {
       "id": "ARM64-007",
@@ -70,10 +90,14 @@
       "note": "Truncates a signed timestamp in seconds to a whole number of days and returns the result in seconds.",
       "context": "day-timestamp",
       "signature": "extern \"C\" long long truncateToDayTimestamp(long long timestamp)",
-      "examples": ["86401 returns 86400, -86401 returns -86400, and -1 returns 0."],
+      "examples": [
+        "86401 returns 86400, -86401 returns -86400, and -1 returns 0."
+      ],
       "retain_leaf_frame_pointer": true,
       "disable_post_ra_scheduler": true,
-      "ownership_evidence": "HCR2's relative-date formatter calls this utility before choosing its Yesterday and days-ago labels. The older HCR2 Utils::getDayTimeStamp symbol uses the same seconds-per-day calculation with a clock input."
+      "ownership_evidence": "HCR2's relative-date formatter calls this utility before choosing its Yesterday and days-ago labels. The older HCR2 Utils::getDayTimeStamp symbol uses the same seconds-per-day calculation with a clock input.",
+      "verified_on": "2026-11-29",
+      "evidence": "https://github.com/6Mouse/hcr2-research/pull/12"
     }
   ]
 }
