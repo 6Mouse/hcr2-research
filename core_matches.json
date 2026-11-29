@@ -42,6 +42,38 @@
       "relocations": [
         {"offset": 8, "kind": "R_AARCH64_CALL26", "symbol": "hcr2GetAspectRatio", "target_address": 30132388, "addend": 0}
       ]
+    },
+    {
+      "id": "ARM64-006",
+      "symbol": "isWideLayout",
+      "reference_kind": "analysis",
+      "file_offset": 15450280,
+      "virtual_address": 15450280,
+      "bytes": 32,
+      "sha256": "62e46da04e6e41f2b69a163e249a6fecf7af0d9c2fa027e9fd64c024dcbc22fa",
+      "note": "Calls the aspect-ratio helper and tests whether the width-to-height ratio exceeds 2.0.",
+      "context": "display-layout",
+      "signature": "extern \"C\" bool isWideLayout()",
+      "examples": ["A ratio of 2.25 returns true. A ratio of 2 returns false."],
+      "ownership_evidence": "The HCR2 loading screen and vehicle customization code call this predicate. Its dependency is the HCR2 width-to-height division helper also used by ARM64-005.",
+      "relocations": [
+        {"offset": 8, "kind": "R_AARCH64_CALL26", "symbol": "hcr2GetAspectRatio", "target_address": 30132388, "addend": 0}
+      ]
+    },
+    {
+      "id": "ARM64-007",
+      "symbol": "truncateToDayTimestamp",
+      "reference_kind": "analysis",
+      "file_offset": 30135368,
+      "bytes": 56,
+      "sha256": "dbf87721c10326c7355cdafa804199a2b8570f7d19271936875376f7a48d838c",
+      "note": "Truncates a signed timestamp in seconds to a whole number of days and returns the result in seconds.",
+      "context": "day-timestamp",
+      "signature": "extern \"C\" long long truncateToDayTimestamp(long long timestamp)",
+      "examples": ["86401 returns 86400, -86401 returns -86400, and -1 returns 0."],
+      "retain_leaf_frame_pointer": true,
+      "disable_post_ra_scheduler": true,
+      "ownership_evidence": "HCR2's relative-date formatter calls this utility before choosing its Yesterday and days-ago labels. The older HCR2 Utils::getDayTimeStamp symbol uses the same seconds-per-day calculation with a clock input."
     }
   ]
 }
