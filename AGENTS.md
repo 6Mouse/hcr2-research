@@ -1,3 +1,3 @@
 # Contributor agents
 
-Follow [AGENT_BRIEF.txt](AGENT_BRIEF.txt).
+Follow the [contributor runbook](MATCHING.md) and [agent brief](AGENT_BRIEF.txt).

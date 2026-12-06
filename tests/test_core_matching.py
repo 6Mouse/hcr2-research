@@ -1,6 +1,9 @@
+from contextlib import redirect_stderr, redirect_stdout
 import hashlib
+from io import StringIO
 import json
 from pathlib import Path
+from struct import pack_into
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
@@ -9,7 +12,7 @@ from core_matches import GAME_SCOPE, counts, format_task, read_matches
 from tools.automatic_matches import find_owner_merges, mark_verified
 from tools.check_core_submission import submitted_candidate
 from tools.ida_function_stats import merge_ranges
-from tools.match_core import ByteMismatch, check, check_code
+from tools.match_core import ByteMismatch, analysis_bytes, check, check_code, main as match_core_main
 from tools.notify_core import update_message
 
 
@@ -63,6 +66,23 @@ class CoreMatchingTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'local reference bytes'):
             check_code(CODE, ENTRY, bytes(4))
 
+    def test_local_reference_mismatch_reports_first_offset_and_lengths(self):
+        examples = (
+            (CODE[:2] + b'\x00' + CODE[3:], CODE, 2),
+            (CODE[:2], CODE, 2),
+            (CODE, CODE + b'\x00', 4),
+        )
+        for candidate, reference, offset in examples:
+            with self.subTest(candidate=candidate, reference=reference):
+                with self.assertRaises(ByteMismatch) as mismatch:
+                    check_code(candidate, ENTRY, reference)
+                self.assertIn(f'First differing byte at function offset +{offset:#x}', str(mismatch.exception))
+                self.assertIn(f'reference {len(reference)} bytes, compiled {len(candidate)} bytes',
+                              str(mismatch.exception))
+        with self.assertRaises(ByteMismatch) as mismatch:
+            check_code(bytes(4), ENTRY)
+        self.assertNotIn('First differing byte', str(mismatch.exception))
+
     def test_leaf_frame_pointer_setting_is_explicit_in_task_brief(self):
         entries = read_matches(catalog({**ENTRY, 'retain_leaf_frame_pointer': True}), BASELINE)['functions']
         self.assertIn('keeps frame pointers in leaf functions', format_task(entries[0]))
@@ -89,6 +109,41 @@ class CoreMatchingTests(unittest.TestCase):
         self.assertEqual(metrics['verified_machine_code_bytes'], 0)
         self.assertEqual(metrics['verified_analysis_bytes'], len(CODE))
         self.assertIn('analysis reference', update_message([], [], [], rows))
+
+    def test_analysis_enrollment_pins_a_range_in_the_existing_image(self):
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            image = root / 'local.elf'
+            offset = 120
+            elf = bytearray(offset)
+            elf[:6] = b'\x7fELF\x02\x01'
+            pack_into('<H', elf, 18, 183)
+            pack_into('<Q', elf, 32, 64)
+            pack_into('<HH', elf, 54, 56, 1)
+            pack_into('<IIQQQQQQ', elf, 64, 1, 5, offset, offset, 0, len(CODE), len(CODE), 4)
+            pinned = bytes(elf) + CODE
+            (root / 'baseline.json').write_text(json.dumps(BASELINE), encoding='utf-8')
+            path = root / 'core_matches.json'
+            original = json.loads(catalog())
+            original['analysis_image_sha256'] = hashlib.sha256(pinned).hexdigest()
+            path.write_text(json.dumps(original), encoding='utf-8')
+            args = ['match_core', 'enroll', 'ARM64-123', '--offset', str(offset), '--size', str(len(CODE)),
+                    '--note', 'Synthetic range.', '--ownership-evidence', 'Synthetic fixture.',
+                    '--analysis-image', str(image)]
+            error = StringIO()
+            with (patch('tools.match_core.ROOT', root), patch('sys.argv', args),
+                  redirect_stderr(error), redirect_stdout(StringIO())):
+                image.write_bytes(pinned + b'\x00')
+                self.assertEqual(match_core_main(), 1)
+                self.assertIn('differs from the pinned SHA-256', error.getvalue())
+                self.assertEqual(json.loads(path.read_bytes()), original)
+                image.write_bytes(pinned)
+                self.assertEqual(match_core_main(), 0)
+            updated = json.loads(path.read_bytes())
+            entry, = updated['functions']
+            self.assertEqual(entry['reference_kind'], 'analysis')
+            self.assertEqual(entry['sha256'], hashlib.sha256(CODE).hexdigest())
+            self.assertEqual(analysis_bytes(image, updated, entry), CODE)
 
     def test_public_candidate_pr_can_change_only_the_enrolled_source(self):
         path = 'matching/candidates/ARM64-001.cpp'
@@ -132,6 +187,45 @@ class CoreMatchingTests(unittest.TestCase):
         self.assertEqual(compile_fixture.call_args.kwargs['include_dir'],
                          Path(__file__).resolve().parents[1] / 'matching' / 'include')
         self.assertIn('example or sub_1000', format_task(ENTRY))
+
+    def test_diagnostics_retains_only_the_candidate_object_on_byte_mismatch(self):
+        source = Path('example.cpp')
+        compiler = ('clang', 'objcopy', 'readelf')
+        compiled_object = b'candidate object'
+        dump = '  [ 4] .text.example PROGBITS \n  1: 0 4 FUNC GLOBAL DEFAULT 4 example\n'
+
+        def compile_fixture(_, output, *args, **kwargs):
+            output.mkdir()
+            (output / 'fixture.o').write_bytes(compiled_object)
+            (output / 'fixture.text').write_bytes(bytes(4))
+            return compiled_object, bytes(4)
+
+        with (TemporaryDirectory() as temp,
+              patch('tools.match_core.compile_fixture', side_effect=compile_fixture) as compile_mock,
+              patch('tools.match_core.subprocess.check_output', return_value=dump)):
+            diagnostics = Path(temp) / 'diagnostics'
+            with self.assertRaises(ByteMismatch):
+                check(ENTRY, source, compiler, {'flags': []}, CODE, diagnostics_dir=diagnostics)
+            self.assertEqual(list(diagnostics.iterdir()), [diagnostics / 'candidate.o'])
+            self.assertEqual((diagnostics / 'candidate.o').read_bytes(), compiled_object)
+            with self.assertRaisesRegex(ValueError, 'already exists'):
+                check(ENTRY, source, compiler, {'flags': []}, CODE, diagnostics_dir=diagnostics)
+            self.assertEqual((diagnostics / 'candidate.o').read_bytes(), compiled_object)
+            compile_mock.assert_called_once()
+
+    def test_diagnostics_retains_object_after_post_compile_failure(self):
+        def compile_fixture(_, output, *args, **kwargs):
+            output.mkdir()
+            (output / 'fixture.o').write_bytes(b'candidate object')
+            raise ValueError('Relocations must be approved')
+
+        with (TemporaryDirectory() as temp,
+              patch('tools.match_core.compile_fixture', side_effect=compile_fixture)):
+            diagnostics = Path(temp) / 'diagnostics'
+            with self.assertRaisesRegex(ValueError, 'Relocations must be approved'):
+                check(ENTRY, Path('example.cpp'), ('clang', 'objcopy', 'readelf'), {'flags': []},
+                      diagnostics_dir=diagnostics)
+            self.assertEqual((diagnostics / 'candidate.o').read_bytes(), b'candidate object')
 
     def test_owner_only_publication_can_record_a_core_candidate_once(self):
         repo = '6Mouse/hcr2-research'

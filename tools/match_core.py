@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import re
+from shutil import copyfileobj
 from struct import unpack_from
 import subprocess
 import sys
@@ -58,7 +59,7 @@ def reference_bytes(archive, baseline, entry):
         return core.read(size)
 
 
-def analysis_bytes(image, catalog, entry):
+def read_analysis_range(image, catalog, entry):
     if entry.get('reference_kind') != 'analysis':
         raise ValueError('This task uses the original archive. Use --archive for a direct comparison.')
     with image.open('rb') as reference:
@@ -70,7 +71,14 @@ def analysis_bytes(image, catalog, entry):
             raise ValueError('The range must be inside one file-backed ARM64 executable segment.')
         reference.seek(offset)
         code = reference.read(size)
-    if len(code) != size or sha(code) != entry['sha256']:
+    if len(code) != size:
+        raise ValueError('The analysis range is shorter than its recorded size.')
+    return code
+
+
+def analysis_bytes(image, catalog, entry):
+    code = read_analysis_range(image, catalog, entry)
+    if sha(code) != entry['sha256']:
         raise ValueError('The function range does not match the pinned analysis digest.')
     return code
 
@@ -81,14 +89,26 @@ class ByteMismatch(ValueError):
 
 def check_code(code, entry, reference=None):
     actual_hash = sha(code)
+    difference = ''
+    if reference is not None and code != reference:
+        offset = next((index for index, (compiled, expected) in enumerate(zip(code, reference))
+                       if compiled != expected), min(len(code), len(reference)))
+        difference = (f' First differing byte at function offset +{offset:#x} '
+                      f'(reference {len(reference)} bytes, compiled {len(code)} bytes).')
     if len(code) != entry['bytes'] or actual_hash != entry['sha256']:
         raise ByteMismatch(f'{entry["id"]} mismatch. Expected {entry["bytes"]} bytes · '
-                           f'SHA-256 {entry["sha256"]}. Compiled {len(code)} bytes · SHA-256 {actual_hash}.')
-    if reference is not None and code != reference:
-        raise ValueError(f'{entry["id"]}: the candidate differs from the local reference bytes.')
+                           f'SHA-256 {entry["sha256"]}. Compiled {len(code)} bytes · SHA-256 {actual_hash}.'
+                           f'{difference}')
+    if difference:
+        raise ByteMismatch(f'{entry["id"]}: the candidate differs from the local reference bytes.{difference}')
 
 
-def compile_candidate(entry, source, compiler, spec, *, include_dir):
+def compile_candidate(entry, source, compiler, spec, *, include_dir, diagnostics_dir=None):
+    if diagnostics_dir is not None:
+        try:
+            diagnostics_dir.mkdir(parents=True)
+        except FileExistsError as exc:
+            raise ValueError(f'Diagnostics directory {diagnostics_dir} already exists. Choose a new path.') from exc
     with TemporaryDirectory(prefix='hcr2-core-match-') as temp:
         out = Path(temp) / 'candidate'
         symbol = entry['symbol']
@@ -104,25 +124,35 @@ def compile_candidate(entry, source, compiler, spec, *, include_dir):
                 flags.append(f'-D{alias}={symbol}')
         options = {**spec, 'symbol': symbol, 'flags': flags}
         relocations = bool(entry.get('relocations'))
-        _, code = compile_fixture(source, out, *compiler, options, include_dir=include_dir,
-                                  allow_relocations=relocations)
+        object_file = out / 'fixture.o'
+        try:
+            _, code = compile_fixture(source, out, *compiler, options, include_dir=include_dir,
+                                      allow_relocations=relocations)
+        finally:
+            if diagnostics_dir is not None and object_file.is_file():
+                artifact = diagnostics_dir / 'candidate.o'
+                with object_file.open('rb') as compiled, artifact.open('xb') as retained:
+                    copyfileobj(compiled, retained)
+                print(f'Candidate object saved to {artifact}')
         dump = subprocess.check_output([compiler[2], '--wide', '--symbols', '--section-headers',
-                                        out / 'fixture.o'], text=True, timeout=15)
+                                        object_file], text=True, timeout=15)
         section = re.search(rf'^\s*\[\s*(\d+)\]\s+\.text\.{symbol}\s+PROGBITS\s', dump, re.MULTILINE)
         declaration = (rf'^\s*\d+:\s+0+\s+{len(code)}\s+FUNC\s+GLOBAL\s+\S+\s+'
                        rf'{section[1] if section else "undefined"}\s+{symbol}\s*$')
         if not section or re.search(declaration, dump, re.MULTILINE) is None:
             raise ValueError(f'{entry["id"]}: expected one global function covering its code section.')
         if relocations:
-            code = resolve(code, entry, read_sites(compiler[2], out / 'fixture.o', int(section[1])))
+            code = resolve(code, entry, read_sites(compiler[2], object_file, int(section[1])))
     return code
 
 
-def check(entry, source, compiler, spec, reference=None, *, summary=None, include_dir=SHARED_INCLUDE):
+def check(entry, source, compiler, spec, reference=None, *, summary=None, include_dir=SHARED_INCLUDE,
+          diagnostics_dir=None):
     code = None
     passed = False
     try:
-        code = compile_candidate(entry, source, compiler, spec, include_dir=include_dir)
+        code = compile_candidate(entry, source, compiler, spec, include_dir=include_dir,
+                                 diagnostics_dir=diagnostics_dir)
         check_code(code, entry, reference)
         passed = True
     finally:
@@ -189,27 +219,28 @@ def main():
         commands.add_parser(name)
     task = commands.add_parser('task', help='Print instructions for one function')
     task.add_argument('id')
-    enroll = commands.add_parser('enroll', help='Pin a reviewed reference range from the local archive')
+    enroll = commands.add_parser('enroll', help='Pin a reviewed range from a permitted local reference')
     enroll.add_argument('id')
     enroll.add_argument('symbol', nargs='?', help='Defaults to sub_<hex file offset>')
     enroll.add_argument('--offset', type=lambda value: int(value, 0), required=True)
     enroll.add_argument('--size', type=int, required=True)
     enroll.add_argument('--note', required=True, help='Explain how you verified the function boundary and role')
     enroll.add_argument('--ownership-evidence', required=True, help='Describe evidence that HCR2 owns the routine')
-    enroll.add_argument('--archive', type=Path, required=True)
     check_one = commands.add_parser('check', help='Compile and verify one candidate')
     check_one.add_argument('id')
     check_one.add_argument('--candidate', type=Path)
     check_one.add_argument('--summary', type=Path, help='Append a Markdown verification report')
+    check_one.add_argument('--diagnostics-dir', type=Path,
+                           help='Save the emitted candidate.o in a new directory for local inspection')
     check_all = commands.add_parser('check-all', help='Check every candidate present in the working tree')
     smoke = commands.add_parser('smoke-test', help='Test the candidate verifier with original synthetic fixtures')
     record = commands.add_parser('record', help='Record a reviewed exact match in the local catalog')
     record.add_argument('id')
     record.add_argument('--evidence', required=True, help='URL of the reviewed PR or evidence')
-    for command in (check_one, record):
-        reference = command.add_mutually_exclusive_group(required=command is record)
-        reference.add_argument('--archive', type=Path, help='Directly compare against the original archive')
-        reference.add_argument('--analysis-image', type=Path, help='Directly compare against the local analysis ELF')
+    for command in (check_one, enroll, record):
+        reference = command.add_mutually_exclusive_group(required=command is not check_one)
+        reference.add_argument('--archive', type=Path, help='Use the pinned stock archive')
+        reference.add_argument('--analysis-image', type=Path, help='Use the pinned local analysis ELF')
     for command in (check_one, check_all, record, smoke):
         command.add_argument('--ndk', type=Path, help='Location of the pinned Android NDK')
     args = parser.parse_args()
@@ -249,9 +280,15 @@ def main():
             entry = dict(id=args.id, symbol=args.symbol or offset_symbol(args.offset), file_offset=args.offset,
                          bytes=args.size, note=args.note, ownership_evidence=args.ownership_evidence,
                          sha256='0' * 64)
+            if args.analysis_image:
+                entry['reference_kind'] = 'analysis'
             entries.append(entry)
             read_matches(json.dumps(catalog), baseline, ROOT)
-            entry['sha256'] = sha(reference_bytes(args.archive, baseline, entry))
+            if args.analysis_image:
+                code = read_analysis_range(args.analysis_image, catalog, entry)
+            else:
+                code = reference_bytes(args.archive, baseline, entry)
+            entry['sha256'] = sha(code)
             save_catalog(path, catalog, baseline, original)
             print(f'Enrolled {args.id}. Review and commit {CATALOG} to publish it.')
         else:
@@ -273,7 +310,8 @@ def main():
                     ref = reference_bytes(archive, baseline, entry)
                 elif image:
                     ref = analysis_bytes(image, catalog, entry)
-                check(entry, source, compiler, spec, ref, summary=getattr(args, 'summary', None))
+                check(entry, source, compiler, spec, ref, summary=getattr(args, 'summary', None),
+                      diagnostics_dir=getattr(args, 'diagnostics_dir', None))
             if args.command == 'record':
                 targets[0].update(verified_on=date.today().isoformat(), evidence=args.evidence)
                 save_catalog(path, catalog, baseline, original)

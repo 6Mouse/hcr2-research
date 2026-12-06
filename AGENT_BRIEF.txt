@@ -13,13 +13,15 @@ claim = https://github.com/6Mouse/hcr2-research/issues/new?template=function-cla
 progress = https://6mouse.github.io/hcr2-research/progress.json
 standards = https://6mouse.github.io/hcr2-research/standards/
 toolchain = https://github.com/6Mouse/hcr2-research/blob/main/toolchain.json
+toolchain_setup = https://github.com/6Mouse/hcr2-research/blob/main/TOOLCHAIN.md
+runbook = https://github.com/6Mouse/hcr2-research/blob/main/MATCHING.md
 
-Work on multiple eligible functions in parallel when practical. Each function has its own claim, branch, candidate file, and pull request so GitHub can verify the matches independently.
+Use the runbook for the exact local, Git, and CI commands. Work on multiple eligible functions in parallel when practical. Each function has its own claim, branch, candidate file, and pull request so GitHub can verify the matches independently.
 
 1. Sign in to GitHub and fork the repository if you need a place to push your branches. If using the GitHub CLI, check gh auth status and use gh auth login --web if needed.
 2. Start with Ready to match in the catalog and open the claim form for each function. Claims are public and non-exclusive. For a Needs review entry, include the reference fingerprint, exact bounds, evidence of HCR2 authorship, and dependencies. Wait for the maintainer to assign a task ID and publish a brief before opening a matching PR.
 3. Read the task brief and quality standards. Use the listed signature, shared header, and approved dependencies. Define the function with its catalog symbol or sub_<file_offset> using lowercase hex without 0x. Local names such as var_0 are fine. Submit matching/candidates/<ID>.cpp as the sole changed file in a PR titled [<ID>] Match <catalog symbol>. Link the claim.
 4. Read Central submission check on the PR. GitHub compiles the candidate and compares its size and SHA-256 with the task's reference metadata. No reference upload is needed. GitHub may require approval for a first-time contributor's workflow.
-5. The maintainer reviews and squash-merges passing submissions. GitHub rechecks the merge and updates the progress totals automatically.
+5. The repository owner reviews and squash-merges passing submissions into main. GitHub rechecks the merge and updates the progress totals automatically.
 
 The public task brief gives you the behavior, ABI, and reference metadata needed to start. With the pinned Android NDK installed, run python -m tools.match_core check <ID> --candidate <path> from the repo to check the size and SHA-256 locally. For direct local byte comparison, use a lawfully accessible copy of the task's reference. Archive tasks use the stock archive pinned in baseline.json. Analysis tasks use the separate image pinned in core_matches.json. Keep game files, analysis images, and raw reference bytes local.
