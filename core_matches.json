@@ -164,7 +164,9 @@
       ],
       "retain_leaf_frame_pointer": true,
       "disable_post_ra_scheduler": true,
-      "ownership_evidence": "The HCR2 TerrainBlock vtable uniquely owns the ARM64 routine. Constructor analysis and the equivalent HCR2 1.7.0 TerrainBlock symbols identify the field."
+      "ownership_evidence": "The HCR2 TerrainBlock vtable uniquely owns the ARM64 routine. Constructor analysis and the equivalent HCR2 1.7.0 TerrainBlock symbols identify the field.",
+      "verified_on": "2026-12-06",
+      "evidence": "https://github.com/6Mouse/hcr2-research/pull/24"
     },
     {
       "id": "ARM64-011",
